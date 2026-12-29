@@ -140,6 +140,21 @@
     .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
     .dialog-actions .primary-btn, .dialog-actions .menu-option { width: auto; min-width: 115px; min-height: 40px; margin: 0; justify-content: center; text-align: center; }
     .exit-note { margin-top: 16px !important; color: #8196aa !important; font-size: 11px !important; }
+    .result-dialog { width: min(590px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 28px; }
+    .result-dialog .dialog-icon { margin-bottom: 13px; }
+    .result-dialog h2 { margin: 8px 0; }
+    .result-dialog > p { margin-bottom: 16px; }
+    .result-score { margin: 17px 0 15px; padding: 13px; border: 1px solid rgba(102,228,235,.16); border-radius: 12px; background: rgba(5,19,32,.5); }
+    .result-score-label { color: #8299ad; font: 9px 'DM Mono', monospace; letter-spacing: .16em; }
+    .result-score-value { margin-top: 5px; color: var(--cyan); font: 600 clamp(28px, 6vw, 40px) 'DM Mono', monospace; letter-spacing: .05em; text-shadow: 0 0 24px rgba(102,228,235,.2); }
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 8px; margin: 0 0 16px; }
+    .result-tile { padding: 10px 7px; border: 1px solid rgba(146,205,224,.13); border-radius: 9px; background: rgba(4,14,25,.38); }
+    .result-tile span { display: block; color: #8197aa; font: 8px 'DM Mono', monospace; letter-spacing: .08em; }
+    .result-tile strong { display: block; margin-top: 6px; color: #e7f2fa; font: 600 14px 'DM Mono', monospace; }
+    .result-grade { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 18px; padding: 10px 12px; border-radius: 9px; color: #95a9bb; background: rgba(17,35,51,.58); font: 9px 'DM Mono', monospace; text-align: left; }
+    .result-grade strong { color: #ffe080; font-size: 13px; letter-spacing: .1em; }
+    .result-actions { justify-content: center; flex-wrap: wrap; }
+    .result-actions button { min-width: 135px !important; }
 
     @media (max-width: 700px) {
       .game-shell { min-height: min(500px, 100vh); }
@@ -162,6 +177,8 @@
       .key { min-width: 20px; height: 20px; }
       .prompt { bottom: 68px; font-size: 9px; }
       .dialog { padding: 28px 22px; }
+      .result-dialog { padding: 22px 16px; }
+      .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .menu-dialog { grid-template-columns: 1fr; gap: 19px; padding: 24px; }
       .menu-copy .dialog-icon { display: none; }
       .menu-copy h2 { font-size: 37px; }
@@ -306,12 +323,21 @@
     </section>
 
     <section class="overlay hidden" id="winOverlay">
-      <div class="dialog">
+      <div class="dialog result-dialog">
         <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="m7 16 6 6L25 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="eyebrow" id="winEyebrow">SIGNAL RESTORED / 100%</div>
         <h2 id="winTitle">Nice work, pilot.</h2>
         <p id="winMessage">The satellite is back online and the relay is transmitting. Mission control can hear you again.</p>
-        <div class="dialog-actions">
+        <div class="result-score"><div class="result-score-label">FINAL SCORE</div><div class="result-score-value" id="winScore">000000</div></div>
+        <div class="result-grid">
+          <div class="result-tile"><span>FLIGHT TIME</span><strong id="winTime">00:00</strong></div>
+          <div class="result-tile"><span>REPAIRS</span><strong id="winRepairs">0 / 6</strong></div>
+          <div class="result-tile"><span>SUIT HEALTH</span><strong id="winHealth">100%</strong></div>
+          <div class="result-tile"><span>IMPACTS</span><strong id="winImpacts">0</strong></div>
+          <div class="result-tile"><span>SUPPLIES</span><strong id="winSupplies">0 / 0</strong></div>
+        </div>
+        <div class="result-grade"><span id="winGradeLabel">MISSION PERFORMANCE</span><strong id="winGrade">A</strong></div>
+        <div class="dialog-actions result-actions">
           <button class="primary-btn" id="restartButton">PLAY AGAIN <span aria-hidden="true">↻</span></button>
           <button class="menu-option" id="winMenuButton">MAIN MENU</button>
         </div>
@@ -319,12 +345,21 @@
     </section>
 
     <section class="overlay hidden" id="failOverlay">
-      <div class="dialog">
+      <div class="dialog result-dialog">
         <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 8v10m0 5h.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="eyebrow" id="failEyebrow">LIFE SUPPORT LOST</div>
         <h2 id="failTitle">Mission interrupted.</h2>
         <p id="failMessage">Your suit systems are depleted. Return to the airlock and try the repair run again.</p>
-        <div class="dialog-actions">
+        <div class="result-score"><div class="result-score-label">SCORE BANKED</div><div class="result-score-value" id="failScore">000000</div></div>
+        <div class="result-grid">
+          <div class="result-tile"><span>SURVIVAL TIME</span><strong id="failTime">00:00</strong></div>
+          <div class="result-tile"><span>REPAIRS</span><strong id="failRepairs">0 / 6</strong></div>
+          <div class="result-tile"><span>SUIT HEALTH</span><strong id="failHealth">100%</strong></div>
+          <div class="result-tile"><span>IMPACTS</span><strong id="failImpacts">0</strong></div>
+          <div class="result-tile"><span>SUPPLIES</span><strong id="failSupplies">0 / 0</strong></div>
+        </div>
+        <div class="result-grade"><span id="failGradeLabel">FLIGHT RATING</span><strong id="failGrade">KEEP GOING</strong></div>
+        <div class="dialog-actions result-actions">
           <button class="primary-btn" id="retryButton">RETRY MISSION <span aria-hidden="true">↻</span></button>
           <button class="menu-option" id="failMenuButton">MAIN MENU</button>
         </div>
@@ -375,6 +410,9 @@
       let collected = 0;
       let targetRepair = null;
       let score = 0;
+      let impacts = 0;
+      let cellsCollected = 0;
+      let powerUpsCollected = 0;
       let health = 100;
       let oxygen = 100;
       let nextOxygenWarning = 25;
@@ -578,7 +616,9 @@
 
       function damagePlayer(amount) {
         if (trainingMode || shieldTimer > 0 || player.invulnerable > 0 || gameState !== 'playing') return;
-        health = Math.max(0, health - amount);
+        const damage = Math.min(health, amount);
+        health = Math.max(0, health - damage);
+        impacts++;
         player.invulnerable = 1.25;
         playTone(125, .24, 'sawtooth');
         updateHud();
@@ -587,6 +627,7 @@
 
       function collectPowerUp(pickup) {
         pickup.collected = true;
+        powerUpsCollected++;
         if (pickup.type === 'speed') speedBoostTimer = Math.max(speedBoostTimer, 8);
         if (pickup.type === 'oxygen') oxygen = Math.min(100, oxygen + 30);
         if (pickup.type === 'shield') shieldTimer = Math.max(shieldTimer, 10);
@@ -1184,6 +1225,7 @@
         modules.forEach(module => {
           if (!module.collected && distance(player, module) < 27) {
             module.collected = true; collected++;
+            cellsCollected++;
             oxygen = Math.min(100, oxygen + 12);
             score += 100; updateHud();
             document.getElementById('partsCount').textContent = collected;
@@ -1419,6 +1461,7 @@
       function resetMissionState() {
         gameState = 'menu'; collected = 0; particles = []; shockwaves = []; keys.clear();
         score = 0; health = 100; oxygen = 100; missionTime = 0;
+        impacts = 0; cellsCollected = 0; powerUpsCollected = 0;
         nextOxygenWarning = 25;
         speedBoostTimer = 0; shieldTimer = 0;
         timeRemaining = activeMissionSettings().timeLimit;
@@ -1473,6 +1516,7 @@
         playCompletionCue();
         score += 500;
         updateHud();
+        populateResultStats('win');
         document.getElementById('stationStatus').textContent = 'ONLINE';
         document.getElementById('winEyebrow').textContent = trainingMode ? 'TRAINING FLIGHT COMPLETE' : finalMissionMode ? 'OMEGA RELAY RESTORED' : 'SIGNAL RESTORED / 100%';
         document.getElementById('winTitle').textContent = trainingMode ? 'Training complete!' : finalMissionMode ? 'Command restored.' : 'Nice work, pilot.';
@@ -1510,10 +1554,54 @@
           document.getElementById('failTitle').textContent = 'Mission interrupted.';
           document.getElementById('failMessage').textContent = 'Too many hard impacts damaged your suit. Avoid the drifting debris and try the repair run again.';
         }
+        populateResultStats('fail');
         prompt.classList.remove('visible');
         setTimeout(() => {
           if (gameState === 'lost') document.getElementById('failOverlay').classList.remove('hidden');
         }, 350);
+      }
+
+      function formatMissionTime(seconds) {
+        const wholeSeconds = Math.max(0, Math.floor(seconds));
+        return `${String(Math.floor(wholeSeconds / 60)).padStart(2, '0')}:${String(wholeSeconds % 60).padStart(2, '0')}`;
+      }
+
+      function getPerformanceGrade(completedRepairs) {
+        if (gameState === 'won') {
+          if (trainingMode) return 'A';
+          if (health >= 80 && impacts === 0 && (trainingMode || timeRemaining >= 45)) return 'S';
+          if (health >= 60) return 'A';
+          if (health >= 35) return 'B';
+          return 'C';
+        }
+        const progress = completedRepairs / Math.max(1, repairGoal);
+        if (progress >= .75) return 'B+';
+        if (progress >= .5) return 'B';
+        if (progress >= .25) return 'C';
+        return 'D';
+      }
+
+      function populateResultStats(result) {
+        const completed = repairs.filter(repair => repair.fixed).length;
+        const grade = getPerformanceGrade(completed);
+        const values = {
+          Score: String(score).padStart(6, '0'),
+          Time: formatMissionTime(missionTime),
+          Repairs: `${completed} / ${repairGoal}`,
+          Health: `${Math.ceil(health)}%`,
+          Impacts: String(impacts),
+          Supplies: `${cellsCollected} ${cellsCollected === 1 ? 'cell' : 'cells'} · ${powerUpsCollected} bonuses`,
+          Grade: grade
+        };
+        const prefix = result === 'win' ? 'win' : 'fail';
+        document.getElementById(`${prefix}Score`).textContent = values.Score;
+        document.getElementById(`${prefix}Time`).textContent = values.Time;
+        document.getElementById(`${prefix}Repairs`).textContent = values.Repairs;
+        document.getElementById(`${prefix}Health`).textContent = values.Health;
+        document.getElementById(`${prefix}Impacts`).textContent = values.Impacts;
+        document.getElementById(`${prefix}Supplies`).textContent = values.Supplies;
+        document.getElementById(`${prefix}Grade`).textContent = values.Grade;
+        document.getElementById(`${prefix}GradeLabel`).textContent = result === 'win' ? 'MISSION PERFORMANCE' : 'FLIGHT RATING';
       }
 
       function restartGame() {
