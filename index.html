@@ -474,7 +474,7 @@
         { title: 'Omega Command', kicker: '// OPERATION 02 / ESCALATION', description: 'Restore four relays through denser debris and recover the command shield core.', satellites: 4, repairs: 8, cells: 8, timeLimit: 210, oxygenRate: .7, impactDamage: 15, repairSeconds: 1.45, obstacleCount: 10, obstacleSpeed: 1.25 },
         { title: 'Solar Tempest', kicker: '// OPERATION 03 / ION STORM', description: 'Navigate a charged particle storm and restore ten critical command systems.', satellites: 4, repairs: 10, cells: 10, timeLimit: 195, oxygenRate: .78, impactDamage: 17, repairSeconds: 1.55, obstacleCount: 12, obstacleSpeed: 1.4 },
         { title: 'Gravitational Drift', kicker: '// OPERATION 04 / DEEP ORBIT', description: 'Thread a fast asteroid field and bring twelve relay systems back online.', satellites: 4, repairs: 12, cells: 12, timeLimit: 185, oxygenRate: .88, impactDamage: 19, repairSeconds: 1.65, obstacleCount: 14, obstacleSpeed: 1.58 },
-        { title: 'Event Horizon', kicker: '// OPERATION 05 / GRAND FINALE', description: 'Survive the densest field, restore fourteen systems, and hold through Omega reboot.', satellites: 4, repairs: 14, cells: 14, timeLimit: 180, oxygenRate: 1.02, impactDamage: 22, repairSeconds: 1.75, obstacleCount: 17, obstacleSpeed: 1.8 }
+        { title: 'Event Horizon', kicker: '// OPERATION 05 / GRAND FINALE', description: 'Survive the densest field, restore fourteen systems, and hold through Omega reboot.', satellites: 4, repairs: 14, cells: 14, timeLimit: 190, oxygenRate: .94, impactDamage: 22, repairSeconds: 1.75, obstacleCount: 17, obstacleSpeed: 1.8 }
       ];
       const campaignVisuals = [
         { haze: '27,95,119', planet: ['#b7b5ee', '#6978b4', '#283757'], rock: '#71818e', storm: '102,228,235' },
@@ -810,6 +810,7 @@
         health = Math.max(0, health - damage);
         impacts++;
         player.invulnerable = 1.25;
+        window.screenShake = 9;
         playTone(125, .24, 'sawtooth');
         updateHud();
         if (health <= 0) failMission();
