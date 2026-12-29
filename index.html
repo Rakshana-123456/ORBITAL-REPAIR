@@ -87,6 +87,16 @@
     }
     .prompt.visible { opacity: 1; }
     .bottom-bar { position: absolute; z-index: 2; left: 30px; right: 30px; bottom: 23px; display: flex; justify-content: space-between; align-items: center; gap: 18px; pointer-events: none; }
+    .touch-controls { position: absolute; z-index: 4; left: 18px; bottom: 70px; display: none; align-items: flex-end; gap: 14px; touch-action: none; user-select: none; }
+    .touch-pad { display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 4px; }
+    .touch-key { display: grid; place-items: center; border: 1px solid rgba(148,205,224,.3); border-radius: 12px; color: #def5ff; background: rgba(9,24,39,.7); box-shadow: inset 0 0 18px rgba(70,170,199,.08); font: 16px 'DM Mono', monospace; backdrop-filter: blur(7px); touch-action: none; }
+    .touch-key:active, .touch-key.pressed { border-color: rgba(102,228,235,.78); color: var(--cyan); background: rgba(28,85,101,.72); }
+    .touch-up { grid-column: 2; grid-row: 1; }
+    .touch-left { grid-column: 1; grid-row: 2; }
+    .touch-down { grid-column: 2; grid-row: 2; }
+    .touch-right { grid-column: 3; grid-row: 2; }
+    .touch-action { width: 62px; height: 62px; border-radius: 50%; color: #08232b; background: rgba(102,228,235,.86); font-size: 11px; font-weight: 700; }
+    .touch-action:active, .touch-action.pressed { color: #06171d; background: #adffff; }
     .controls { display: flex; gap: 14px; align-items: center; color: #9aacc1; font: 9px 'DM Mono', monospace; letter-spacing: .04em; }
     .key { display: inline-grid; min-width: 23px; height: 23px; margin-right: 5px; padding: 0 5px; place-items: center; border: 1px solid rgba(165,190,210,.24); border-radius: 6px; color: #e4eff8; background: rgba(15,30,47,.8); font: 10px 'DM Mono', monospace; }
     .sound-btn { pointer-events: auto; width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; color: #b8c9d8; background: var(--panel); cursor: pointer; }
@@ -122,7 +132,7 @@
     .final-mission-option { border-color: rgba(255,137,111,.3); background: linear-gradient(110deg, rgba(91,43,48,.5), rgba(16,34,51,.7)); }
     .final-mission-option:hover { border-color: rgba(255,137,111,.7); background: linear-gradient(110deg, rgba(111,47,51,.7), rgba(29,57,76,.8)); }
     .final-mission-option span:last-child { color: #ff9a79; }
-    .level-select-dialog { max-width: 650px; }
+    .level-select-dialog { max-width: 820px; max-height: calc(100vh - 40px); overflow-y: auto; }
     .level-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
     .level-card { position: relative; min-height: 170px; padding: 16px; overflow: hidden; border: 1px solid rgba(102,228,235,.24); border-radius: 13px; background: linear-gradient(145deg, rgba(18,50,68,.76), rgba(6,19,33,.88)); }
     .level-card::after { position: absolute; right: -25px; bottom: -55px; width: 145px; height: 145px; border: 1px solid rgba(102,228,235,.13); border-radius: 50%; content: ''; box-shadow: 0 0 0 15px rgba(102,228,235,.025), 0 0 0 30px rgba(102,228,235,.02); }
@@ -136,6 +146,16 @@
     .level-card.locked .level-card-status { color: #91a0ad; }
     .level-card .menu-option { position: relative; z-index: 1; min-height: 34px; margin-top: 10px; }
     .level-card .menu-option:disabled { border-color: rgba(146,160,174,.1); color: #768391; background: rgba(21,29,39,.7); cursor: not-allowed; }
+    .level-card { transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease, opacity .24s ease; animation: level-arrive .45s both; }
+    .level-card:nth-child(2) { animation-delay: .05s; }
+    .level-card:nth-child(3) { animation-delay: .1s; }
+    .level-card:nth-child(4) { animation-delay: .15s; }
+    .level-card:nth-child(5) { animation-delay: .2s; }
+    .level-card:not(.locked):hover { transform: translateY(-3px); border-color: rgba(102,228,235,.52); box-shadow: 0 12px 30px rgba(18,122,147,.14); }
+    .level-select-dialog .level-cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    @keyframes level-arrive { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mission-enter { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: scale(1); } }
+    .game-shell.mission-transition canvas { animation: mission-enter .42s ease-out; }
     .campaign-progress { display: flex; justify-content: space-between; gap: 10px; margin-top: 15px; color: #93a8ba; font: 9px 'DM Mono', monospace; }
     .campaign-progress strong { color: var(--cyan); font-weight: 500; }
     .menu-actions .dialog-hint { margin-top: 5px; text-align: center; }
@@ -203,11 +223,16 @@
       .menu-actions .menu-section-label { margin-bottom: 9px; }
       .menu-actions .primary-btn, .menu-option { min-height: 42px; }
       .sub-dialog { padding: 25px 20px; }
-      .level-cards { grid-template-columns: 1fr; }
+      .level-select-dialog .level-cards { grid-template-columns: 1fr; }
       .level-card { min-height: 145px; }
       .instruction-row { grid-template-columns: 70px 1fr; }
       .setting-row { padding: 11px; }
       .setting-select { min-width: 112px; }
+    }
+    @media (pointer: coarse), (max-width: 700px) {
+      .game-shell.is-playing .touch-controls { display: flex; }
+      .bottom-bar { bottom: 12px; }
+      .controls { max-width: 70%; }
     }
   </style>
 </head>
@@ -249,6 +274,12 @@
         <div class="repair-item" id="task-5"><span class="repair-dot"></span><span>BEACON</span><span class="task-state" id="taskStatus-5">OFFLINE</span></div>
         <div class="repair-item" id="task-6"><span class="repair-dot"></span><span>SHIELD CORE</span><span class="task-state" id="taskStatus-6">OFFLINE</span></div>
         <div class="repair-item" id="task-7"><span class="repair-dot"></span><span>FINAL REBOOT</span><span class="task-state" id="taskStatus-7">OFFLINE</span></div>
+        <div class="repair-item" id="task-8"><span class="repair-dot"></span><span>ARRAY D</span><span class="task-state" id="taskStatus-8">OFFLINE</span></div>
+        <div class="repair-item" id="task-9"><span class="repair-dot"></span><span>NAV CORE</span><span class="task-state" id="taskStatus-9">OFFLINE</span></div>
+        <div class="repair-item" id="task-10"><span class="repair-dot"></span><span>SENSOR GRID</span><span class="task-state" id="taskStatus-10">OFFLINE</span></div>
+        <div class="repair-item" id="task-11"><span class="repair-dot"></span><span>POWER BUS</span><span class="task-state" id="taskStatus-11">OFFLINE</span></div>
+        <div class="repair-item" id="task-12"><span class="repair-dot"></span><span>BACKUP BEACON</span><span class="task-state" id="taskStatus-12">OFFLINE</span></div>
+        <div class="repair-item" id="task-13"><span class="repair-dot"></span><span>OMEGA REBOOT</span><span class="task-state" id="taskStatus-13">OFFLINE</span></div>
       </div>
       <div class="repair-progress">
         <div class="repair-progress-head"><span id="repairTargetLabel">NO REPAIR POINT IN RANGE</span><strong id="repairPercent">—</strong></div>
@@ -257,6 +288,15 @@
     </aside>
 
     <div class="prompt" id="prompt">HOLD <strong>E</strong> OR <strong>SPACE</strong> TO REPAIR</div>
+    <div class="touch-controls" id="touchControls" aria-label="Touch flight controls">
+      <div class="touch-pad">
+        <button class="touch-key touch-up" data-game-key="arrowup" aria-label="Thrust up">↑</button>
+        <button class="touch-key touch-left" data-game-key="arrowleft" aria-label="Thrust left">←</button>
+        <button class="touch-key touch-down" data-game-key="arrowdown" aria-label="Thrust down">↓</button>
+        <button class="touch-key touch-right" data-game-key="arrowright" aria-label="Thrust right">→</button>
+      </div>
+      <button class="touch-key touch-action" data-game-key="e" aria-label="Interact and repair">REPAIR</button>
+    </div>
     <footer class="bottom-bar">
       <div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> THRUST / COAST</span><span><b class="key">E</b> OR <b class="key">SPACE</b> REPAIR</span><span><b class="key">P</b> PAUSE</span></div>
       <div style="display:flex;align-items:center;gap:7px;pointer-events:auto">
@@ -271,8 +311,8 @@
           <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4 19 13l9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></div>
           <div class="eyebrow">DEEP SPACE SERVICE / SECTOR 07</div>
           <h2>ORBITAL<br>REPAIR</h2>
-          <p>Your relay network is dark. Recover energy cells, dodge drifting debris, and bring all three satellites back online before the repair window closes.</p>
-          <div class="menu-tags"><span class="menu-tag">3 SATELLITES</span><span class="menu-tag">6 REPAIR TASKS</span><span class="menu-tag">TIMED REPAIR</span></div>
+          <p>Five campaign sectors stand between a silent relay and a restored deep-space network. Recover energy cells, master zero-g flight, and unlock the grand finale.</p>
+          <div class="menu-tags"><span class="menu-tag">5 CAMPAIGN LEVELS</span><span class="menu-tag">PROGRESS SAVES</span><span class="menu-tag">ZERO-G FLIGHT</span></div>
         </div>
         <div class="menu-actions">
           <div class="menu-section-label">MISSION CONTROL / READY</div>
@@ -290,7 +330,7 @@
       <div class="dialog sub-dialog level-select-dialog">
         <div class="eyebrow">CAMPAIGN ARCHIVE / SECTOR 07</div>
         <h2>Select a mission</h2>
-        <p>Complete each operation to unlock the next stage. Your campaign progress is saved on this device.</p>
+        <p>Complete each operation to unlock the next sector. Your best score and campaign progress save on this device.</p>
         <div class="level-cards">
           <article class="level-card" id="levelCard1">
             <div class="level-number">LEVEL 01 / OPERATION</div>
@@ -300,15 +340,18 @@
             <button class="menu-option" id="playLevel1"><span>DEPLOY</span><span>↗</span></button>
           </article>
           <article class="level-card locked" id="levelCard2">
-            <div class="level-number">LEVEL 02 / FINAL OPERATION</div>
+            <div class="level-number">LEVEL 02 / ESCALATION</div>
             <h3>Omega Command</h3>
-            <p>Face a denser debris field, critical oxygen limits, and the final shield-core reboot.</p>
+            <p>Four relays, denser debris, and the first shield-core reboot challenge.</p>
             <div class="level-card-status" id="level2Status">LOCKED — COMPLETE LEVEL 01</div>
             <button class="menu-option" id="playLevel2" disabled><span id="level2ButtonText">LOCKED</span><span>⌑</span></button>
           </article>
+          <article class="level-card locked" id="levelCard3"><div class="level-number">LEVEL 03 / ION STORM</div><h3>Solar Tempest</h3><p>Navigate a charged particle storm and restore ten critical systems.</p><div class="level-card-status" id="level3Status">LOCKED — COMPLETE LEVEL 02</div><button class="menu-option" id="playLevel3" disabled><span id="level3ButtonText">LOCKED</span><span>⌑</span></button></article>
+          <article class="level-card locked" id="levelCard4"><div class="level-number">LEVEL 04 / DEEP ORBIT</div><h3>Gravitational Drift</h3><p>Thread a fast asteroid field and bring twelve relay systems back online.</p><div class="level-card-status" id="level4Status">LOCKED — COMPLETE LEVEL 03</div><button class="menu-option" id="playLevel4" disabled><span id="level4ButtonText">LOCKED</span><span>⌑</span></button></article>
+          <article class="level-card locked" id="levelCard5"><div class="level-number">LEVEL 05 / GRAND FINALE</div><h3>Event Horizon</h3><p>Survive the densest field, restore fourteen systems, and hold through Omega reboot.</p><div class="level-card-status" id="level5Status">LOCKED — COMPLETE LEVEL 04</div><button class="menu-option" id="playLevel5" disabled><span id="level5ButtonText">LOCKED</span><span>⌑</span></button></article>
         </div>
-        <div class="campaign-progress"><span>CAMPAIGN COMPLETION</span><strong id="campaignProgressText">0 / 2 LEVELS</strong></div>
-        <div class="progress-track" role="progressbar" aria-label="Campaign levels completed" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><span class="progress-fill" id="campaignProgressFill"></span></div>
+        <div class="campaign-progress"><span>CAMPAIGN COMPLETION</span><strong id="campaignProgressText">0 / 5 LEVELS</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Campaign levels completed" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span class="progress-fill" id="campaignProgressFill"></span></div>
         <div class="dialog-actions"><button class="menu-option" id="levelSelectBackButton">BACK TO MENU</button></div>
       </div>
     </section>
@@ -418,11 +461,26 @@
       const shell = document.querySelector('.game-shell');
       const prompt = document.getElementById('prompt');
       const keys = new Set();
-      const REPAIR_COUNT = 8;
+      const REPAIR_COUNT = 14;
       const STANDARD_REPAIR_COUNT = 6;
+      const MAX_CAMPAIGN_LEVEL = 5;
       const PROGRESS_STORAGE_KEY = 'orbital-repair-campaign-v1';
       let repairGoal = STANDARD_REPAIR_COUNT;
       let campaignProgress = loadCampaignProgress();
+      const campaignLevels = [
+        { title: 'Relay Network', kicker: '// ACTIVE OBJECTIVE', description: 'Restore three satellites, collect six cells, and bring the relay network online.', satellites: 3, repairs: 6, cells: 6, timeLimit: 210, oxygenRate: .55, impactDamage: 12, repairSeconds: 1.25, obstacleCount: 6, obstacleSpeed: 1 },
+        { title: 'Omega Command', kicker: '// OPERATION 02 / ESCALATION', description: 'Restore four relays through denser debris and recover the command shield core.', satellites: 4, repairs: 8, cells: 8, timeLimit: 210, oxygenRate: .7, impactDamage: 15, repairSeconds: 1.45, obstacleCount: 10, obstacleSpeed: 1.25 },
+        { title: 'Solar Tempest', kicker: '// OPERATION 03 / ION STORM', description: 'Navigate a charged particle storm and restore ten critical command systems.', satellites: 4, repairs: 10, cells: 10, timeLimit: 195, oxygenRate: .78, impactDamage: 17, repairSeconds: 1.55, obstacleCount: 12, obstacleSpeed: 1.4 },
+        { title: 'Gravitational Drift', kicker: '// OPERATION 04 / DEEP ORBIT', description: 'Thread a fast asteroid field and bring twelve relay systems back online.', satellites: 4, repairs: 12, cells: 12, timeLimit: 185, oxygenRate: .88, impactDamage: 19, repairSeconds: 1.65, obstacleCount: 14, obstacleSpeed: 1.58 },
+        { title: 'Event Horizon', kicker: '// OPERATION 05 / GRAND FINALE', description: 'Survive the densest field, restore fourteen systems, and hold through Omega reboot.', satellites: 4, repairs: 14, cells: 14, timeLimit: 180, oxygenRate: 1.02, impactDamage: 22, repairSeconds: 1.75, obstacleCount: 17, obstacleSpeed: 1.8 }
+      ];
+      const campaignVisuals = [
+        { haze: '27,95,119', planet: ['#b7b5ee', '#6978b4', '#283757'], rock: '#71818e', storm: '102,228,235' },
+        { haze: '85,69,137', planet: ['#e1b5d5', '#986c9f', '#3a294d'], rock: '#837589', storm: '190,139,255' },
+        { haze: '35,111,135', planet: ['#c5dbb6', '#668c87', '#243c4e'], rock: '#718989', storm: '109,235,213' },
+        { haze: '116,73,55', planet: ['#f0c49d', '#a96f58', '#472f3b'], rock: '#928078', storm: '255,174,116' },
+        { haze: '107,50,91', planet: ['#efb1c9', '#a84e79', '#381d48'], rock: '#a17684', storm: '255,111,166' }
+      ];
       const difficultySettings = {
         cadet: { oxygenRate: .36, impactDamage: 7, repairSeconds: 1.05, timeLimit: 300, obstacleCount: 4, obstacleSpeed: .75 },
         pilot: { oxygenRate: .55, impactDamage: 12, repairSeconds: 1.25, timeLimit: 210, obstacleCount: 6, obstacleSpeed: 1 },
@@ -437,6 +495,7 @@
       let gameState = 'menu';
       let trainingMode = false;
       let finalMissionMode = false;
+      let campaignLevel = 1;
       let soundOn = true;
       let difficulty = 'pilot';
       let audioContext;
@@ -476,11 +535,11 @@
           const saved = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || 'null');
           if (!saved || typeof saved !== 'object') return freshProgress;
           const completedLevels = Array.isArray(saved.completedLevels)
-            ? [...new Set(saved.completedLevels.map(Number).filter(level => level === 1 || level === 2))].sort()
+            ? [...new Set(saved.completedLevels.map(Number).filter(level => Number.isInteger(level) && level >= 1 && level <= MAX_CAMPAIGN_LEVEL))].sort((a, b) => a - b)
             : [];
-          const unlockedFromCompletions = completedLevels.includes(1) ? 2 : 1;
+          const unlockedFromCompletions = Math.min(MAX_CAMPAIGN_LEVEL, Math.max(1, ...completedLevels.map(level => level + 1)));
           return {
-            unlockedLevel: Math.min(2, Math.max(unlockedFromCompletions, Number(saved.unlockedLevel) || 1)),
+            unlockedLevel: Math.min(MAX_CAMPAIGN_LEVEL, Math.max(unlockedFromCompletions, Number(saved.unlockedLevel) || 1)),
             completedLevels,
             bestScores: saved.bestScores && typeof saved.bestScores === 'object' ? saved.bestScores : {},
             bestTimes: saved.bestTimes && typeof saved.bestTimes === 'object' ? saved.bestTimes : {}
@@ -496,25 +555,26 @@
       }
 
       function updateLevelSelect() {
-        const levelOneComplete = campaignProgress.completedLevels.includes(1);
-        const levelTwoComplete = campaignProgress.completedLevels.includes(2);
-        const levelTwoUnlocked = campaignProgress.unlockedLevel >= 2;
-        const bestOne = campaignProgress.bestScores[1];
-        const bestTwo = campaignProgress.bestScores[2];
-        const bestOneTime = campaignProgress.bestTimes[1];
-        const bestTwoTime = campaignProgress.bestTimes[2];
-        document.getElementById('level1Status').textContent = levelOneComplete
-          ? `COMPLETED · ${String(bestOne || 0).padStart(6, '0')} PTS · ${formatMissionTime(bestOneTime || 0)}`
-          : 'AVAILABLE · FIRST OPERATION';
-        document.getElementById('levelCard2').classList.toggle('locked', !levelTwoUnlocked);
-        document.getElementById('playLevel2').disabled = !levelTwoUnlocked;
-        document.getElementById('level2Status').textContent = !levelTwoUnlocked
-          ? 'LOCKED — COMPLETE LEVEL 01'
-          : levelTwoComplete ? `COMPLETED · ${String(bestTwo || 0).padStart(6, '0')} PTS · ${formatMissionTime(bestTwoTime || 0)}` : 'UNLOCKED · FINAL OPERATION';
-        document.getElementById('level2ButtonText').textContent = levelTwoUnlocked ? 'DEPLOY' : 'LOCKED';
+        campaignLevels.forEach((level, index) => {
+          const number = index + 1;
+          const completed = campaignProgress.completedLevels.includes(number);
+          const unlocked = campaignProgress.unlockedLevel >= number;
+          const bestScore = Number(campaignProgress.bestScores[number]) || 0;
+          const bestTime = Number(campaignProgress.bestTimes[number]) || 0;
+          const card = document.getElementById(`levelCard${number}`);
+          const status = document.getElementById(`level${number}Status`);
+          const button = document.getElementById(`playLevel${number}`);
+          card.classList.toggle('locked', !unlocked);
+          button.disabled = !unlocked;
+          status.textContent = !unlocked
+            ? `LOCKED — COMPLETE LEVEL ${String(number - 1).padStart(2, '0')}`
+            : completed ? `COMPLETED · ${String(bestScore).padStart(6, '0')} PTS · ${formatMissionTime(bestTime)}`
+              : number === 1 ? 'AVAILABLE · FIRST OPERATION' : 'UNLOCKED · READY TO DEPLOY';
+          document.getElementById(`level${number}ButtonText`).textContent = unlocked ? (completed ? 'REPLAY' : 'DEPLOY') : 'LOCKED';
+        });
         const completedCount = campaignProgress.completedLevels.length;
-        document.getElementById('campaignProgressText').textContent = `${completedCount} / 2 LEVELS`;
-        document.getElementById('campaignProgressFill').style.width = `${completedCount / 2 * 100}%`;
+        document.getElementById('campaignProgressText').textContent = `${completedCount} / ${MAX_CAMPAIGN_LEVEL} LEVELS`;
+        document.getElementById('campaignProgressFill').style.width = `${completedCount / MAX_CAMPAIGN_LEVEL * 100}%`;
         document.getElementById('campaignProgressFill').parentElement.setAttribute('aria-valuenow', completedCount);
       }
 
@@ -596,17 +656,25 @@
       }
 
       function configureSatelliteFleet() {
+        const levelLayouts = [
+          [[.68, .52], [.33, .32], [.80, .72], [.53, .80]],
+          [[.68, .52], [.31, .30], [.81, .70], [.52, .78]],
+          [[.67, .51], [.29, .30], [.82, .70], [.51, .79]],
+          [[.68, .50], [.30, .29], [.82, .71], [.51, .79]],
+          [[.68, .50], [.29, .29], [.82, .70], [.51, .80]]
+        ];
+        const layout = levelLayouts[campaignLevel - 1] || levelLayouts[0];
         satelliteFleet = [
           satellite,
-          { id: 'RELAY-02', x: width * .33, y: height * .32, scale: satellite.scale * .74 },
-          { id: 'RELAY-03', x: width * .80, y: height * .72, scale: satellite.scale * .68 },
-          { id: 'RELAY-04', x: width * .53, y: height * .80, scale: satellite.scale * .82 }
+          { id: 'RELAY-02', x: width * layout[1][0], y: height * layout[1][1], scale: satellite.scale * .74 },
+          { id: 'RELAY-03', x: width * layout[2][0], y: height * layout[2][1], scale: satellite.scale * .68 },
+          { id: 'RELAY-04', x: width * layout[3][0], y: height * layout[3][1], scale: satellite.scale * .82 }
         ];
       }
 
       function activeSatelliteFleet() {
         if (trainingMode) return satelliteFleet.slice(0, 1);
-        return finalMissionMode ? satelliteFleet : satelliteFleet.slice(0, 3);
+        return campaignLevel >= 2 ? satelliteFleet.slice(0, campaignLevels[campaignLevel - 1].satellites) : satelliteFleet.slice(0, 3);
       }
 
       function resetPositions() {
@@ -618,13 +686,18 @@
         player.angle = 0;
         player.thrusting = false;
         player.repairing = 0;
+        const standardCells = [
+          { x: width * .46, y: height * .74 }, { x: width * .94, y: height * .42 },
+          { x: width * .96, y: height * .60 }, { x: width * .39, y: height * .17 },
+          { x: width * .53, y: height * .17 }, { x: width * .78, y: height * .88 },
+          { x: width * .40, y: height * .89 }, { x: width * .64, y: height * .88 },
+          { x: width * .14, y: height * .56 }, { x: width * .60, y: height * .29 },
+          { x: width * .87, y: height * .32 }, { x: width * .18, y: height * .83 },
+          { x: width * .46, y: height * .41 }, { x: width * .73, y: height * .48 }
+        ];
         const cellLocations = trainingMode
           ? [{ x: player.x + 58, y: player.y - 16 }]
-          : [
-            { x: width * .46, y: height * .74 }, { x: width * .94, y: height * .42 },
-            { x: width * .96, y: height * .60 }, { x: width * .39, y: height * .17 },
-            { x: width * .53, y: height * .17 }, { x: width * .78, y: height * .88 }
-          ].concat(finalMissionMode ? [{ x: width * .40, y: height * .89 }, { x: width * .64, y: height * .88 }] : []);
+          : standardCells.slice(0, campaignLevels[campaignLevel - 1].cells);
         modules = cellLocations.map((cell, i) => ({ x: clamp(cell.x, 40, width - 40), y: clamp(cell.y, 100, height - 90), phase: i * 2.4, collected: false }));
         const powerUpLocations = trainingMode ? [] : [
           { type: 'speed', x: width * .37, y: height * .63, color: '#ffe080', label: 'BOOST' },
@@ -634,17 +707,27 @@
         ];
         powerUps = powerUpLocations.map((pickup, index) => ({ ...pickup, phase: index * 1.8, collected: false }));
         const [primary, upper, lower, finalRelay] = satelliteFleet;
-        const allRepairs = [
-          { x: primary.x - 47 * primary.scale, y: primary.y - 7 * primary.scale, satelliteId: primary.id, component: 'left-array', label: 'ARRAY A', color: '#58d8e6', scale: primary.scale, fixed: false, progress: 0 },
-          { x: primary.x + 55 * primary.scale, y: primary.y - 7 * primary.scale, satelliteId: primary.id, component: 'right-array', label: 'ARRAY B', color: '#b18bff', scale: primary.scale, fixed: false, progress: 0 },
-          { x: upper.x - 34 * upper.scale, y: upper.y - 5 * upper.scale, satelliteId: upper.id, component: 'left-array', label: 'ARRAY C', color: '#58d8e6', scale: upper.scale, fixed: false, progress: 0 },
-          { x: upper.x + 34 * upper.scale, y: upper.y + 4 * upper.scale, satelliteId: upper.id, component: 'antenna', label: 'ANTENNA', color: '#ffc975', scale: upper.scale, fixed: false, progress: 0 },
-          { x: lower.x - 31 * lower.scale, y: lower.y + 7 * lower.scale, satelliteId: lower.id, component: 'core', label: 'CORE', color: '#b18bff', scale: lower.scale, fixed: false, progress: 0 },
-          { x: lower.x + 32 * lower.scale, y: lower.y - 5 * lower.scale, satelliteId: lower.id, component: 'beacon', label: 'BEACON', color: '#ffc975', scale: lower.scale, fixed: false, progress: 0 },
-          { x: finalRelay.x - 30 * finalRelay.scale, y: finalRelay.y + 5 * finalRelay.scale, satelliteId: finalRelay.id, component: 'core', label: 'SHIELD CORE', color: '#ff9a79', scale: finalRelay.scale, fixed: false, progress: 0 },
-          { x: finalRelay.x + 31 * finalRelay.scale, y: finalRelay.y - 7 * finalRelay.scale, satelliteId: finalRelay.id, component: 'beacon', label: 'FINAL REBOOT', color: '#ffe080', scale: finalRelay.scale, fixed: false, progress: 0, requiresAll: true, repairSeconds: 7.5 }
+        const taskDefinitions = [
+          { site: 0, dx: -47, dy: -7, component: 'left-array', label: 'ARRAY A', color: '#58d8e6' },
+          { site: 0, dx: 55, dy: -7, component: 'right-array', label: 'ARRAY B', color: '#b18bff' },
+          { site: 1, dx: -34, dy: -5, component: 'left-array', label: 'ARRAY C', color: '#58d8e6' },
+          { site: 1, dx: 34, dy: 4, component: 'antenna', label: 'ANTENNA', color: '#ffc975' },
+          { site: 2, dx: -31, dy: 7, component: 'core', label: 'CORE', color: '#b18bff' },
+          { site: 2, dx: 32, dy: -5, component: 'beacon', label: 'BEACON', color: '#ffc975' },
+          { site: 3, dx: -30, dy: 5, component: 'core', label: 'SHIELD CORE', color: '#ff9a79' },
+          { site: 3, dx: 31, dy: -7, component: 'beacon', label: 'COMMAND LINK', color: '#ffe080' },
+          { site: 0, dx: 6, dy: -52, component: 'antenna', label: 'ARRAY D', color: '#ffad7f' },
+          { site: 1, dx: 0, dy: 35, component: 'core', label: 'NAV CORE', color: '#8fe0bc' },
+          { site: 2, dx: 0, dy: -43, component: 'antenna', label: 'SENSOR GRID', color: '#9bceff' },
+          { site: 3, dx: -54, dy: -8, component: 'left-array', label: 'POWER BUS', color: '#d49cff' },
+          { site: 0, dx: 4, dy: 50, component: 'beacon', label: 'BACKUP BEACON', color: '#73e6d1' },
+          { site: 3, dx: 0, dy: 49, component: 'beacon', label: 'OMEGA REBOOT', color: '#ffe080', requiresAll: true, repairSeconds: 12 }
         ];
-        repairGoal = trainingMode ? 1 : finalMissionMode ? REPAIR_COUNT : STANDARD_REPAIR_COUNT;
+        const allRepairs = taskDefinitions.map(task => {
+          const site = satelliteFleet[task.site];
+          return { x: site.x + task.dx * site.scale, y: site.y + task.dy * site.scale, satelliteId: site.id, component: task.component, label: task.label, color: task.color, scale: site.scale, fixed: false, progress: 0, requiresAll: !!task.requiresAll, repairSeconds: task.repairSeconds };
+        });
+        repairGoal = trainingMode ? 1 : campaignLevels[campaignLevel - 1].repairs;
         repairs = allRepairs.slice(0, repairGoal);
         obstacles = createObstacles();
         targetRepair = null;
@@ -659,9 +742,9 @@
         document.getElementById('timerLabel').textContent = trainingMode ? 'Mission timer' : 'Time remaining';
         document.getElementById('timerValue').classList.toggle('urgent', !trainingMode && timeRemaining <= 30);
         document.getElementById('levelLabel').textContent = trainingMode ? 'Flight mode' : 'Current level';
-        document.getElementById('levelValue').textContent = finalMissionMode ? '02' : trainingMode ? 'T1' : '01';
-        document.getElementById('levelTotal').textContent = trainingMode ? '—' : '02';
-        document.getElementById('repairSummaryLabel').textContent = finalMissionMode ? 'FINAL RESTORATION' : 'RELAY NETWORK';
+        document.getElementById('levelValue').textContent = trainingMode ? 'T1' : String(campaignLevel).padStart(2, '0');
+        document.getElementById('levelTotal').textContent = trainingMode ? '—' : String(MAX_CAMPAIGN_LEVEL).padStart(2, '0');
+        document.getElementById('repairSummaryLabel').textContent = trainingMode ? 'TRAINING TASK' : campaignLevel === 5 ? 'OMEGA RESTORATION' : campaignLevel > 1 ? 'COMMAND NETWORK' : 'RELAY NETWORK';
         document.getElementById('partsTotal').textContent = repairGoal;
         document.getElementById('repairTotal').textContent = repairGoal;
         document.getElementById('healthValue').textContent = `${Math.ceil(health)}%`;
@@ -683,7 +766,17 @@
       }
 
       function activeMissionSettings() {
-        return finalMissionMode ? finalMissionSettings : difficultySettings[difficulty];
+        if (trainingMode) return difficultySettings.cadet;
+        if (campaignLevel === 1) return difficultySettings[difficulty];
+        const profile = campaignLevels[campaignLevel - 1];
+        return {
+          oxygenRate: profile.oxygenRate,
+          impactDamage: profile.impactDamage,
+          repairSeconds: profile.repairSeconds,
+          timeLimit: profile.timeLimit,
+          obstacleCount: profile.obstacleCount,
+          obstacleSpeed: profile.obstacleSpeed
+        };
       }
 
       function createObstacles() {
@@ -848,11 +941,17 @@
       }
 
       function drawBackground(time) {
+        const visual = campaignVisuals[(campaignLevel > 0 ? campaignLevel : 1) - 1];
         const gradient = ctx.createLinearGradient(0, 0, width, height);
-        gradient.addColorStop(0, '#081629'); gradient.addColorStop(.52, '#0b1525'); gradient.addColorStop(1, '#101725');
+        const levelGradients = [
+          ['#081629', '#0b1525', '#101725'], ['#120f25', '#15182d', '#171625'],
+          ['#071c2a', '#10202e', '#151b2d'], ['#20131d', '#221a27', '#151622'],
+          ['#230d25', '#1d1327', '#101522']
+        ][(campaignLevel > 0 ? campaignLevel : 1) - 1];
+        gradient.addColorStop(0, levelGradients[0]); gradient.addColorStop(.52, levelGradients[1]); gradient.addColorStop(1, levelGradients[2]);
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
         const haze = ctx.createRadialGradient(width * .72, height * .28, 10, width * .72, height * .28, width * .72);
-        haze.addColorStop(0, 'rgba(27,95,119,.19)'); haze.addColorStop(1, 'rgba(10,17,30,0)');
+        haze.addColorStop(0, `rgba(${visual.haze},${campaignLevel >= 3 ? .24 : .19})`); haze.addColorStop(1, 'rgba(10,17,30,0)');
         ctx.fillStyle = haze; ctx.fillRect(0, 0, width, height);
         stars.forEach(star => {
           const twinkle = .55 + Math.sin(time * star.speed + star.phase) * .35;
@@ -864,8 +963,51 @@
         ctx.globalAlpha = 1;
         drawAsteroidBelt(time);
         drawDistantPlanet(time);
+        drawCampaignAtmosphere(time, visual);
         drawShootingStars(time);
         drawEarth(time);
+      }
+
+      function drawCampaignAtmosphere(time, visual) {
+        if (campaignLevel < 3) return;
+        ctx.save();
+        ctx.globalAlpha = campaignLevel === 3 ? .16 : campaignLevel === 4 ? .13 : .2;
+        ctx.strokeStyle = `rgba(${visual.storm},.5)`;
+        ctx.fillStyle = `rgba(${visual.storm},.65)`;
+        if (campaignLevel === 3) {
+          for (let arc = 0; arc < 5; arc++) {
+            const x = width * (.16 + arc * .17) + Math.sin(time * .65 + arc) * 22;
+            const y = height * (.15 + (arc % 3) * .28);
+            ctx.lineWidth = 1 + arc % 2;
+            ctx.beginPath(); ctx.moveTo(x, y - 70);
+            ctx.bezierCurveTo(x + 24, y - 26, x - 24, y + 15, x + Math.sin(time * 2 + arc) * 30, y + 75);
+            ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + Math.sin(time * 2 + arc) * 30, y + 75, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (campaignLevel === 4) {
+          const cx = width * .54, cy = height * .47;
+          ctx.translate(cx, cy); ctx.rotate(time * .035);
+          for (let ring = 0; ring < 4; ring++) {
+            ctx.beginPath(); ctx.ellipse(0, 0, width * (.16 + ring * .045), height * (.07 + ring * .024), 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+          ctx.save(); ctx.globalAlpha = .26; ctx.strokeStyle = `rgba(${visual.storm},.7)`; ctx.lineWidth = 1;
+          for (let ray = 0; ray < 7; ray++) {
+            const y = height * (.2 + ray * .11) + Math.sin(time * .45 + ray) * 8;
+            ctx.beginPath(); ctx.moveTo(width * .38, y); ctx.quadraticCurveTo(width * .56, y - 12, width * .75, y + 5); ctx.stroke();
+          }
+        } else {
+          const pulse = .9 + Math.sin(time * .7) * .08;
+          const cx = width * .55, cy = height * .48;
+          const rift = ctx.createRadialGradient(cx, cy, 5, cx, cy, Math.min(width, height) * .42 * pulse);
+          rift.addColorStop(0, `rgba(${visual.storm},.25)`); rift.addColorStop(.42, `rgba(${visual.storm},.09)`); rift.addColorStop(1, 'rgba(20,8,36,0)');
+          ctx.fillStyle = rift; ctx.fillRect(0, 0, width, height);
+          ctx.translate(cx, cy); ctx.rotate(-time * .04); ctx.strokeStyle = `rgba(${visual.storm},.35)`; ctx.lineWidth = 2;
+          for (let ring = 0; ring < 5; ring++) {
+            ctx.beginPath(); ctx.ellipse(0, 0, 90 + ring * 50, 26 + ring * 14, .16, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        ctx.restore();
       }
 
       function drawShootingStars(time) {
@@ -907,17 +1049,18 @@
       }
 
       function drawDistantPlanet(time) {
+        const visual = campaignVisuals[(campaignLevel > 0 ? campaignLevel : 1) - 1];
         const cx = width * .51 + Math.sin(time * .035) * width * .012;
         const cy = height * .20 + Math.cos(time * .045) * height * .012;
         const radius = clamp(Math.min(width, height) * .036, 11, 24);
         const halo = ctx.createRadialGradient(cx, cy, radius * .55, cx, cy, radius * 2.8);
-        halo.addColorStop(0, 'rgba(119,123,255,.16)'); halo.addColorStop(1, 'rgba(77,100,190,0)');
+        halo.addColorStop(0, `rgba(${visual.storm},.16)`); halo.addColorStop(1, `rgba(${visual.storm},0)`);
         ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, radius * 2.8, 0, Math.PI * 2); ctx.fill();
         const planet = ctx.createRadialGradient(cx - radius * .35, cy - radius * .4, 1, cx, cy, radius);
-        planet.addColorStop(0, '#b7b5ee'); planet.addColorStop(.4, '#6978b4'); planet.addColorStop(1, '#283757');
+        planet.addColorStop(0, visual.planet[0]); planet.addColorStop(.4, visual.planet[1]); planet.addColorStop(1, visual.planet[2]);
         ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = planet; ctx.fill();
         ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
-        ctx.strokeStyle = 'rgba(198,199,255,.28)'; ctx.lineWidth = Math.max(1, radius * .12);
+        ctx.strokeStyle = `rgba(${visual.storm},.3)`; ctx.lineWidth = Math.max(1, radius * .12);
         for (let band = -1; band <= 1; band++) {
           const shift = Math.sin(time * .22 + band) * radius * .22;
           ctx.beginPath(); ctx.ellipse(cx + shift, cy + band * radius * .35, radius * .94, radius * .16, .12, 0, Math.PI * 2); ctx.stroke();
@@ -950,6 +1093,7 @@
       }
 
       function drawObstacles(time) {
+        const visual = campaignVisuals[(campaignLevel > 0 ? campaignLevel : 1) - 1];
         obstacles.forEach(obstacle => {
           ctx.beginPath();
           ctx.moveTo(obstacle.x - obstacle.vx * .22, obstacle.y - obstacle.vy * .22);
@@ -957,7 +1101,7 @@
           ctx.strokeStyle = 'rgba(177,197,210,.17)'; ctx.lineWidth = obstacle.radius * .55; ctx.lineCap = 'round'; ctx.stroke();
           ctx.save(); ctx.translate(obstacle.x, obstacle.y); ctx.rotate(obstacle.rotation);
           const stone = ctx.createRadialGradient(-obstacle.radius * .35, -obstacle.radius * .4, 1, 0, 0, obstacle.radius * 1.25);
-          stone.addColorStop(0, '#657482'); stone.addColorStop(.52, '#354452'); stone.addColorStop(1, '#1a2734');
+          stone.addColorStop(0, visual.rock); stone.addColorStop(.52, '#354452'); stone.addColorStop(1, '#1a2734');
           ctx.beginPath();
           obstacle.shape.forEach((factor, index) => {
             const angle = index / obstacle.shape.length * Math.PI * 2;
@@ -1456,35 +1600,31 @@
       }
 
       function startGame() {
-        trainingMode = false;
-        finalMissionMode = false;
-        resetMissionState();
-        document.getElementById('winEyebrow').textContent = 'SIGNAL RESTORED / 100%';
-        document.getElementById('winTitle').textContent = 'Nice work, pilot.';
-        document.getElementById('winMessage').textContent = 'All three satellites are back online and the relay network is transmitting. Mission control can hear you again.';
-        document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
-        document.getElementById('missionTitle').textContent = 'Restore relay network';
-        document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
-        launchMission();
+        startCampaignMission(1);
       }
 
-      function startFinalMission() {
-        if (campaignProgress.unlockedLevel < 2) { openLevelSelect(); return; }
+      function startCampaignMission(level) {
+        if (!Number.isInteger(level) || level < 1 || level > campaignProgress.unlockedLevel) { openLevelSelect(); return; }
+        campaignLevel = level;
         trainingMode = false;
-        finalMissionMode = true;
+        finalMissionMode = level >= 2;
         resetMissionState();
-        document.getElementById('winEyebrow').textContent = 'OMEGA RELAY RESTORED';
-        document.getElementById('winTitle').textContent = 'Command restored.';
-        document.getElementById('winMessage').textContent = 'The shield core is stable, the command satellite is online, and the entire network has been restored.';
-        document.getElementById('missionKicker').textContent = '// FINAL OPERATION / OMEGA';
-        document.getElementById('missionTitle').textContent = 'Restore the command relay';
-        document.getElementById('missionDescription').textContent = 'Repair three satellites, then breach the shield core and hold through the final reboot while the debris field closes in.';
+        const profile = campaignLevels[level - 1];
+        document.getElementById('winEyebrow').textContent = level === MAX_CAMPAIGN_LEVEL ? 'OMEGA RELAY RESTORED' : `LEVEL ${String(level).padStart(2, '0')} COMPLETE`;
+        document.getElementById('winTitle').textContent = level === MAX_CAMPAIGN_LEVEL ? 'Event horizon closed.' : 'Operation complete.';
+        document.getElementById('winMessage').textContent = level === MAX_CAMPAIGN_LEVEL
+          ? 'The Omega core is stable. All five sectors are restored and the command relay is broadcasting again.'
+          : `${profile.title} is restored. Mission control has recorded your flight and unlocked the next campaign sector.`;
+        document.getElementById('missionKicker').textContent = profile.kicker;
+        document.getElementById('missionTitle').textContent = profile.title;
+        document.getElementById('missionDescription').textContent = profile.description;
         launchMission();
       }
 
       function startTraining() {
         trainingMode = true;
         finalMissionMode = false;
+        campaignLevel = 0;
         resetMissionState();
         document.getElementById('winEyebrow').textContent = 'TRAINING FLIGHT COMPLETE';
         document.getElementById('winTitle').textContent = 'Training complete!';
@@ -1497,6 +1637,9 @@
 
       function launchMission() {
         gameState = 'playing';
+        shell.classList.add('is-playing');
+        shell.classList.remove('mission-transition');
+        requestAnimationFrame(() => shell.classList.add('mission-transition'));
         document.getElementById('startOverlay').classList.add('hidden');
         document.getElementById('levelSelectOverlay').classList.add('hidden');
         document.getElementById('instructionsOverlay').classList.add('hidden');
@@ -1514,6 +1657,7 @@
         if (gameState !== 'playing') return;
         gameState = 'paused';
         keys.clear();
+        document.querySelectorAll('.touch-key.pressed').forEach(button => button.classList.remove('pressed'));
         player.thrusting = false;
         updateThrusterAudio();
         document.getElementById('pauseOverlay').classList.remove('hidden');
@@ -1533,13 +1677,13 @@
 
       function restartCurrentMission() {
         if (trainingMode) startTraining();
-        else if (finalMissionMode) startFinalMission();
-        else startGame();
+        else startCampaignMission(campaignLevel);
       }
 
       function returnToMainMenu() {
         trainingMode = false;
         finalMissionMode = false;
+        campaignLevel = 1;
         resetMissionState();
         document.getElementById('pauseOverlay').classList.add('hidden');
         document.getElementById('winOverlay').classList.add('hidden');
@@ -1553,6 +1697,8 @@
         document.getElementById('missionTitle').textContent = 'Restore relay network';
         document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
         document.getElementById('startOverlay').classList.remove('hidden');
+        shell.classList.remove('is-playing');
+        shell.classList.remove('mission-transition');
         if (audioContext?.state === 'running') audioContext.suspend();
       }
 
@@ -1620,10 +1766,10 @@
 
       function completeCampaignLevel() {
         if (trainingMode) return;
-        const level = finalMissionMode ? 2 : 1;
+        const level = campaignLevel;
         if (!campaignProgress.completedLevels.includes(level)) campaignProgress.completedLevels.push(level);
         campaignProgress.completedLevels.sort();
-        campaignProgress.unlockedLevel = Math.min(2, Math.max(campaignProgress.unlockedLevel, level + 1));
+        campaignProgress.unlockedLevel = Math.min(MAX_CAMPAIGN_LEVEL, Math.max(campaignProgress.unlockedLevel, level + 1));
         campaignProgress.bestScores[level] = Math.max(Number(campaignProgress.bestScores[level]) || 0, score);
         const priorBest = Number(campaignProgress.bestTimes[level]);
         if (!priorBest || missionTime < priorBest) campaignProgress.bestTimes[level] = missionTime;
@@ -1633,6 +1779,7 @@
 
       function finishGame() {
         gameState = 'won';
+        shell.classList.remove('is-playing');
         document.getElementById('pauseOverlay').classList.add('hidden');
         document.getElementById('pauseButton').hidden = true;
         updateThrusterAudio();
@@ -1642,13 +1789,14 @@
         updateHud();
         populateResultStats('win');
         document.getElementById('stationStatus').textContent = 'ONLINE';
-        document.getElementById('winEyebrow').textContent = trainingMode ? 'TRAINING FLIGHT COMPLETE' : finalMissionMode ? 'OMEGA RELAY RESTORED' : 'SIGNAL RESTORED / 100%';
-        document.getElementById('winTitle').textContent = trainingMode ? 'Training complete!' : finalMissionMode ? 'Command restored.' : 'Nice work, pilot.';
+        const profile = campaignLevels[campaignLevel - 1];
+        document.getElementById('winEyebrow').textContent = trainingMode ? 'TRAINING FLIGHT COMPLETE' : campaignLevel === MAX_CAMPAIGN_LEVEL ? 'OMEGA RELAY RESTORED' : `LEVEL ${String(campaignLevel).padStart(2, '0')} COMPLETE`;
+        document.getElementById('winTitle').textContent = trainingMode ? 'Training complete!' : campaignLevel === MAX_CAMPAIGN_LEVEL ? 'Event horizon closed.' : 'Operation complete.';
         document.getElementById('winMessage').textContent = trainingMode
           ? 'You collected a repair cell and brought Array A online. Training is complete—take as long as you like to practice again.'
-          : finalMissionMode
-            ? 'The shield core is stable, the command satellite is online, and the entire network has been restored.'
-            : 'All three satellites are back online and the relay network is transmitting. Mission control can hear you again.';
+          : campaignLevel === MAX_CAMPAIGN_LEVEL
+            ? 'The Omega core is stable. All five sectors are restored and the command relay is broadcasting again.'
+            : `${profile.title} is restored. Mission control recorded your flight and unlocked the next campaign sector.`;
         prompt.classList.remove('visible');
         setTimeout(() => {
           if (gameState === 'won') document.getElementById('winOverlay').classList.remove('hidden');
@@ -1658,6 +1806,7 @@
       function failMission(reason = 'damage') {
         if (gameState === 'lost' || gameState === 'won') return;
         gameState = 'lost';
+        shell.classList.remove('is-playing');
         keys.clear();
         document.getElementById('pauseOverlay').classList.add('hidden');
         document.getElementById('pauseButton').hidden = true;
@@ -1760,10 +1909,30 @@
         if (document.hidden && gameState === 'playing') pauseGame();
       });
       document.getElementById('startButton').addEventListener('click', openLevelSelect);
-      document.getElementById('playLevel1').addEventListener('click', startGame);
-      document.getElementById('playLevel2').addEventListener('click', startFinalMission);
+      campaignLevels.forEach((_, index) => {
+        document.getElementById(`playLevel${index + 1}`).addEventListener('click', () => startCampaignMission(index + 1));
+      });
       document.getElementById('levelSelectBackButton').addEventListener('click', closeLevelSelect);
       document.getElementById('trainingButton').addEventListener('click', startTraining);
+      document.querySelectorAll('[data-game-key]').forEach(button => {
+        const key = button.dataset.gameKey;
+        const release = event => {
+          event.preventDefault();
+          keys.delete(key);
+          button.classList.remove('pressed');
+        };
+        button.addEventListener('pointerdown', event => {
+          if (gameState !== 'playing') return;
+          event.preventDefault();
+          keys.add(key);
+          button.classList.add('pressed');
+          button.setPointerCapture?.(event.pointerId);
+        });
+        button.addEventListener('pointerup', release);
+        button.addEventListener('pointercancel', release);
+        button.addEventListener('lostpointercapture', release);
+        button.addEventListener('contextmenu', event => event.preventDefault());
+      });
       document.getElementById('restartButton').addEventListener('click', restartCurrentMission);
       document.getElementById('retryButton').addEventListener('click', restartCurrentMission);
       document.getElementById('winMenuButton').addEventListener('click', returnToMainMenu);
