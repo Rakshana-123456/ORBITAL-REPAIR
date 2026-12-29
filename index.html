@@ -335,6 +335,11 @@
       let soundOn = true;
       let difficulty = 'pilot';
       let audioContext;
+      let masterGain;
+      let musicGain;
+      let musicInterval;
+      let musicStep = 0;
+      let thrusterAudio = null;
       let stars = [];
       let backgroundDebris = [];
       let particles = [];
@@ -348,6 +353,7 @@
       let score = 0;
       let health = 100;
       let oxygen = 100;
+      let nextOxygenWarning = 25;
       let missionTime = 0;
       let timeRemaining = difficultySettings.pilot.timeLimit;
       let obstacles = [];
@@ -550,6 +556,7 @@
         if (trainingMode || shieldTimer > 0 || player.invulnerable > 0 || won || lost) return;
         health = Math.max(0, health - amount);
         player.invulnerable = 1.25;
+        playTone(125, .24, 'sawtooth');
         updateHud();
         if (health <= 0) failMission();
       }
@@ -568,16 +575,102 @@
       function playTone(frequency, duration = .1, type = 'sine') {
         if (!soundOn) return;
         try {
-          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          ensureAudio();
           const oscillator = audioContext.createOscillator();
           const gain = audioContext.createGain();
           oscillator.type = type;
           oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
           gain.gain.setValueAtTime(.035, audioContext.currentTime);
           gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
-          oscillator.connect(gain); gain.connect(audioContext.destination);
+          oscillator.connect(gain); gain.connect(masterGain);
           oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
         } catch (_) { /* Audio is optional. */ }
+      }
+
+      function ensureAudio() {
+        if (audioContext) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioContext = new AudioContextClass();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = soundOn ? .72 : 0;
+        masterGain.connect(audioContext.destination);
+        musicGain = audioContext.createGain();
+        musicGain.gain.value = .2;
+        musicGain.connect(masterGain);
+        startAmbientMusic();
+      }
+
+      function playMusicNote(frequency, duration, when, volume = .1) {
+        if (!soundOn || !audioContext || !musicGain) return;
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, when);
+        envelope.gain.setValueAtTime(.001, when);
+        envelope.gain.linearRampToValueAtTime(volume, when + .09);
+        envelope.gain.exponentialRampToValueAtTime(.001, when + duration);
+        oscillator.connect(envelope); envelope.connect(musicGain);
+        oscillator.start(when); oscillator.stop(when + duration + .03);
+      }
+
+      function startAmbientMusic() {
+        if (!audioContext || musicInterval) return;
+        const droneNotes = [55, 82.41, 110];
+        droneNotes.forEach((frequency, index) => {
+          const oscillator = audioContext.createOscillator();
+          const envelope = audioContext.createGain();
+          oscillator.type = index === 0 ? 'triangle' : 'sine';
+          oscillator.frequency.value = frequency;
+          oscillator.detune.value = index === 2 ? 3 : -2;
+          envelope.gain.value = index === 0 ? .045 : .022;
+          oscillator.connect(envelope); envelope.connect(musicGain); oscillator.start();
+        });
+        const scale = [220, 261.63, 329.63, 392, 329.63, 293.66, 261.63, 196];
+        musicInterval = window.setInterval(() => {
+          if (!soundOn || !audioContext || audioContext.state !== 'running') return;
+          const now = audioContext.currentTime;
+          const note = scale[musicStep % scale.length];
+          playMusicNote(note, 1.15, now, .075);
+          if (musicStep % 4 === 0) playMusicNote(note / 2, 1.8, now, .055);
+          musicStep++;
+        }, 760);
+      }
+
+      function updateThrusterAudio() {
+        if (!soundOn || !player.thrusting || !started || won || lost) {
+          if (thrusterAudio) {
+            const { oscillator, gain } = thrusterAudio;
+            gain.gain.cancelScheduledValues(audioContext.currentTime);
+            gain.gain.setTargetAtTime(.0001, audioContext.currentTime, .045);
+            oscillator.stop(audioContext.currentTime + .2);
+            thrusterAudio = null;
+          }
+          return;
+        }
+        if (thrusterAudio) return;
+        try {
+          ensureAudio();
+          const oscillator = audioContext.createOscillator();
+          const filter = audioContext.createBiquadFilter();
+          const gain = audioContext.createGain();
+          oscillator.type = 'sawtooth';
+          oscillator.frequency.value = 76;
+          filter.type = 'lowpass'; filter.frequency.value = 170;
+          gain.gain.value = .0001;
+          gain.gain.setTargetAtTime(.018, audioContext.currentTime, .07);
+          oscillator.connect(filter); filter.connect(gain); gain.connect(masterGain); oscillator.start();
+          thrusterAudio = { oscillator, gain };
+        } catch (_) { /* Movement audio is optional. */ }
+      }
+
+      function playRepairTone(progress) {
+        const pitch = 340 + Math.min(1, progress) * 260;
+        playTone(pitch, .09, 'sine');
+      }
+
+      function playCompletionCue() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => window.setTimeout(() => playTone(frequency, .36, 'sine'), index * 145));
       }
 
       function burst(x, y, color, count = 18) {
@@ -1000,6 +1093,10 @@
           timeRemaining = Math.max(0, timeRemaining - dt);
           oxygen = Math.max(0, oxygen - dt * settings.oxygenRate);
           if (oxygen === 0) health = Math.max(0, health - dt * 4.8);
+          if (oxygen <= nextOxygenWarning) {
+            playTone(235, .2, 'triangle');
+            nextOxygenWarning = oxygen > 0 ? Math.max(0, nextOxygenWarning - 25) : -1;
+          }
         }
         if (Math.floor(missionTime) !== previousSecond || oxygen === 0) updateHud();
         if (!trainingMode && timeRemaining === 0) { updateHud(); failMission('time'); return; }
@@ -1012,6 +1109,7 @@
         const dy = (down ? 1 : 0) - (up ? 1 : 0);
         const magnitude = Math.hypot(dx, dy) || 1;
         player.thrusting = !!(dx || dy);
+        updateThrusterAudio();
         if (dx || dy) {
           const targetAngle = Math.atan2(dx, -dy);
           const angleDelta = Math.atan2(Math.sin(targetAngle - player.angle), Math.cos(targetAngle - player.angle));
@@ -1091,7 +1189,9 @@
         }
         if (canRepair && interactionHeld) {
           const repairSeconds = trainingMode ? .85 : nearest.repairSeconds || activeMissionSettings().repairSeconds;
+          const previousProgress = nearest.progress;
           nearest.progress = Math.min(1, nearest.progress + dt / repairSeconds);
+          if (Math.floor(nearest.progress * 4) > Math.floor(previousProgress * 4)) playRepairTone(nearest.progress);
           player.repairing = nearest.progress;
           if (nearest.progress >= 1) {
             nearest.fixed = true; collected--; document.getElementById('partsCount').textContent = collected;
@@ -1198,6 +1298,9 @@
         trainingMode = false;
         finalMissionMode = false;
         resetMissionState();
+        document.getElementById('winEyebrow').textContent = 'SIGNAL RESTORED / 100%';
+        document.getElementById('winTitle').textContent = 'Nice work, pilot.';
+        document.getElementById('winMessage').textContent = 'All three satellites are back online and the relay network is transmitting. Mission control can hear you again.';
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
         document.getElementById('missionTitle').textContent = 'Restore relay network';
         document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
@@ -1208,6 +1311,9 @@
         trainingMode = false;
         finalMissionMode = true;
         resetMissionState();
+        document.getElementById('winEyebrow').textContent = 'OMEGA RELAY RESTORED';
+        document.getElementById('winTitle').textContent = 'Command restored.';
+        document.getElementById('winMessage').textContent = 'The shield core is stable, the command satellite is online, and the entire network has been restored.';
         document.getElementById('missionKicker').textContent = '// FINAL OPERATION / OMEGA';
         document.getElementById('missionTitle').textContent = 'Restore the command relay';
         document.getElementById('missionDescription').textContent = 'Repair three satellites, then breach the shield core and hold through the final reboot while the debris field closes in.';
@@ -1218,6 +1324,9 @@
         trainingMode = true;
         finalMissionMode = false;
         resetMissionState();
+        document.getElementById('winEyebrow').textContent = 'TRAINING FLIGHT COMPLETE';
+        document.getElementById('winTitle').textContent = 'Training complete!';
+        document.getElementById('winMessage').textContent = 'You collected a repair cell and brought Array A online. Training is complete—take as long as you like to practice again.';
         document.getElementById('missionKicker').textContent = '// TRAINING OBJECTIVE';
         document.getElementById('missionTitle').textContent = 'Practice satellite repair';
         document.getElementById('missionDescription').textContent = 'Collect the nearby cell, then repair Array A. No oxygen drain, impact damage, or time limit.';
@@ -1230,12 +1339,14 @@
         document.getElementById('instructionsOverlay').classList.add('hidden');
         document.getElementById('settingsOverlay').classList.add('hidden');
         document.getElementById('exitOverlay').classList.add('hidden');
+        ensureAudio();
         if (audioContext?.state === 'suspended') audioContext.resume();
       }
 
       function resetMissionState() {
         won = false; lost = false; started = false; collected = 0; particles = []; shockwaves = []; keys.clear();
         score = 0; health = 100; oxygen = 100; missionTime = 0;
+        nextOxygenWarning = 25;
         speedBoostTimer = 0; shieldTimer = 0;
         timeRemaining = activeMissionSettings().timeLimit;
         player.invulnerable = 0;
@@ -1255,6 +1366,13 @@
 
       function setSoundEnabled(enabled) {
         soundOn = enabled;
+        if (soundOn) {
+          ensureAudio();
+          if (audioContext?.state === 'suspended') audioContext.resume();
+        } else {
+          updateThrusterAudio();
+        }
+        if (masterGain && audioContext) masterGain.gain.setTargetAtTime(soundOn ? .72 : 0, audioContext.currentTime, .035);
         document.getElementById('settingsSound').checked = soundOn;
         document.getElementById('soundButton').setAttribute('aria-pressed', String(soundOn));
         document.getElementById('soundIcon').innerHTML = soundOn
@@ -1274,6 +1392,8 @@
 
       function finishGame() {
         won = true;
+        updateThrusterAudio();
+        playCompletionCue();
         score += 500;
         updateHud();
         document.getElementById('stationStatus').textContent = 'ONLINE';
@@ -1292,6 +1412,9 @@
         if (lost || won) return;
         lost = true;
         keys.clear();
+        updateThrusterAudio();
+        if (reason === 'time') [392, 311.13, 233.08].forEach((frequency, index) => window.setTimeout(() => playTone(frequency, .32, 'triangle'), index * 190));
+        else [330, 247, 165].forEach((frequency, index) => window.setTimeout(() => playTone(frequency, .3, 'triangle'), index * 180));
         document.getElementById('stationStatus').textContent = 'OFFLINE';
         if (reason === 'time') {
           document.getElementById('failEyebrow').textContent = 'REPAIR WINDOW CLOSED';
