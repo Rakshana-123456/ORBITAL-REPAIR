@@ -122,6 +122,22 @@
     .final-mission-option { border-color: rgba(255,137,111,.3); background: linear-gradient(110deg, rgba(91,43,48,.5), rgba(16,34,51,.7)); }
     .final-mission-option:hover { border-color: rgba(255,137,111,.7); background: linear-gradient(110deg, rgba(111,47,51,.7), rgba(29,57,76,.8)); }
     .final-mission-option span:last-child { color: #ff9a79; }
+    .level-select-dialog { max-width: 650px; }
+    .level-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+    .level-card { position: relative; min-height: 170px; padding: 16px; overflow: hidden; border: 1px solid rgba(102,228,235,.24); border-radius: 13px; background: linear-gradient(145deg, rgba(18,50,68,.76), rgba(6,19,33,.88)); }
+    .level-card::after { position: absolute; right: -25px; bottom: -55px; width: 145px; height: 145px; border: 1px solid rgba(102,228,235,.13); border-radius: 50%; content: ''; box-shadow: 0 0 0 15px rgba(102,228,235,.025), 0 0 0 30px rgba(102,228,235,.02); }
+    .level-card.locked { border-color: rgba(146,160,174,.15); background: linear-gradient(145deg, rgba(27,37,49,.78), rgba(9,17,27,.88)); }
+    .level-card.locked::after { border-color: rgba(146,160,174,.09); box-shadow: 0 0 0 15px rgba(146,160,174,.02), 0 0 0 30px rgba(146,160,174,.015); }
+    .level-number { color: var(--cyan); font: 9px 'DM Mono', monospace; letter-spacing: .16em; }
+    .level-card.locked .level-number { color: #798897; }
+    .level-card h3 { position: relative; z-index: 1; margin: 10px 0 6px; color: #eef7ff; font-size: 17px; }
+    .level-card p { position: relative; z-index: 1; margin: 0; color: #98aabc; font-size: 10px; line-height: 1.5; }
+    .level-card-status { position: relative; z-index: 1; margin-top: 12px; color: #9de7d0; font: 8px 'DM Mono', monospace; letter-spacing: .1em; }
+    .level-card.locked .level-card-status { color: #91a0ad; }
+    .level-card .menu-option { position: relative; z-index: 1; min-height: 34px; margin-top: 10px; }
+    .level-card .menu-option:disabled { border-color: rgba(146,160,174,.1); color: #768391; background: rgba(21,29,39,.7); cursor: not-allowed; }
+    .campaign-progress { display: flex; justify-content: space-between; gap: 10px; margin-top: 15px; color: #93a8ba; font: 9px 'DM Mono', monospace; }
+    .campaign-progress strong { color: var(--cyan); font-weight: 500; }
     .menu-actions .dialog-hint { margin-top: 5px; text-align: center; }
     .sub-dialog { max-width: 560px; text-align: left; }
     .sub-dialog h2 { margin-bottom: 8px; }
@@ -187,6 +203,8 @@
       .menu-actions .menu-section-label { margin-bottom: 9px; }
       .menu-actions .primary-btn, .menu-option { min-height: 42px; }
       .sub-dialog { padding: 25px 20px; }
+      .level-cards { grid-template-columns: 1fr; }
+      .level-card { min-height: 145px; }
       .instruction-row { grid-template-columns: 70px 1fr; }
       .setting-row { padding: 11px; }
       .setting-select { min-width: 112px; }
@@ -206,7 +224,7 @@
         <div class="hud-card"><div class="hud-label">Energy cells</div><div class="hud-value"><span class="parts-count" id="partsCount">0</span> <span style="color:#71859a">/ <span id="partsTotal">6</span></span></div></div>
         <div class="hud-card"><div class="hud-label">Station status</div><div class="hud-value" id="stationStatus">CRITICAL</div></div>
         <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="scoreValue">000000</div></div>
-        <div class="hud-card"><div class="hud-label" id="levelLabel">Current level</div><div class="hud-value"><span id="levelValue">01</span> <span style="color:#71859a">/ 01</span></div></div>
+        <div class="hud-card"><div class="hud-label" id="levelLabel">Current level</div><div class="hud-value"><span id="levelValue">01</span> <span style="color:#71859a">/ <span id="levelTotal">02</span></span></div></div>
         <div class="hud-card"><div class="hud-label" id="timerLabel">Time remaining</div><div class="hud-value" id="timerValue">03:30</div></div>
         <div class="hud-card"><div class="hud-label">Health <span id="healthValue">100%</span> <span class="vital-state" id="healthState"></span></div><div class="hud-meter" role="progressbar" aria-label="Astronaut health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="healthFill"></span></div></div>
         <div class="hud-card"><div class="hud-label">Oxygen <span id="oxygenValue">100%</span> <span class="vital-state" id="oxygenState"></span></div><div class="hud-meter" role="progressbar" aria-label="Suit oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="oxygenFill"></span></div></div>
@@ -258,14 +276,40 @@
         </div>
         <div class="menu-actions">
           <div class="menu-section-label">MISSION CONTROL / READY</div>
-          <button class="primary-btn" id="startButton">PLAY MISSION <span aria-hidden="true">↗</span></button>
-          <button class="menu-option final-mission-option" id="finalMissionButton"><span>Advanced final mission</span><span>08</span></button>
+          <button class="primary-btn" id="startButton">SELECT MISSION <span aria-hidden="true">↗</span></button>
           <button class="menu-option training-option" id="trainingButton"><span>Training flight</span><span>∞</span></button>
           <button class="menu-option" id="instructionsButton"><span>How to play</span><span>01</span></button>
           <button class="menu-option" id="settingsButton"><span>Settings</span><span>02</span></button>
           <button class="menu-option" id="exitButton"><span>Exit game</span><span>↗</span></button>
           <div class="dialog-hint">WASD / ARROWS TO THRUST · E OR SPACE TO REPAIR</div>
         </div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="levelSelectOverlay">
+      <div class="dialog sub-dialog level-select-dialog">
+        <div class="eyebrow">CAMPAIGN ARCHIVE / SECTOR 07</div>
+        <h2>Select a mission</h2>
+        <p>Complete each operation to unlock the next stage. Your campaign progress is saved on this device.</p>
+        <div class="level-cards">
+          <article class="level-card" id="levelCard1">
+            <div class="level-number">LEVEL 01 / OPERATION</div>
+            <h3>Relay Network</h3>
+            <p>Restore three satellites, collect supplies, and bring six repair points online.</p>
+            <div class="level-card-status" id="level1Status">AVAILABLE</div>
+            <button class="menu-option" id="playLevel1"><span>DEPLOY</span><span>↗</span></button>
+          </article>
+          <article class="level-card locked" id="levelCard2">
+            <div class="level-number">LEVEL 02 / FINAL OPERATION</div>
+            <h3>Omega Command</h3>
+            <p>Face a denser debris field, critical oxygen limits, and the final shield-core reboot.</p>
+            <div class="level-card-status" id="level2Status">LOCKED — COMPLETE LEVEL 01</div>
+            <button class="menu-option" id="playLevel2" disabled><span id="level2ButtonText">LOCKED</span><span>⌑</span></button>
+          </article>
+        </div>
+        <div class="campaign-progress"><span>CAMPAIGN COMPLETION</span><strong id="campaignProgressText">0 / 2 LEVELS</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Campaign levels completed" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><span class="progress-fill" id="campaignProgressFill"></span></div>
+        <div class="dialog-actions"><button class="menu-option" id="levelSelectBackButton">BACK TO MENU</button></div>
       </div>
     </section>
 
@@ -376,7 +420,9 @@
       const keys = new Set();
       const REPAIR_COUNT = 8;
       const STANDARD_REPAIR_COUNT = 6;
+      const PROGRESS_STORAGE_KEY = 'orbital-repair-campaign-v1';
       let repairGoal = STANDARD_REPAIR_COUNT;
+      let campaignProgress = loadCampaignProgress();
       const difficultySettings = {
         cadet: { oxygenRate: .36, impactDamage: 7, repairSeconds: 1.05, timeLimit: 300, obstacleCount: 4, obstacleSpeed: .75 },
         pilot: { oxygenRate: .55, impactDamage: 12, repairSeconds: 1.25, timeLimit: 210, obstacleCount: 6, obstacleSpeed: 1 },
@@ -423,6 +469,54 @@
       let shieldTimer = 0;
       const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, repairing: 0, invulnerable: 0 };
       const satellite = { id: 'RELAY-01', x: 0, y: 0, scale: 1 };
+
+      function loadCampaignProgress() {
+        const freshProgress = { unlockedLevel: 1, completedLevels: [], bestScores: {}, bestTimes: {} };
+        try {
+          const saved = JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY) || 'null');
+          if (!saved || typeof saved !== 'object') return freshProgress;
+          const completedLevels = Array.isArray(saved.completedLevels)
+            ? [...new Set(saved.completedLevels.map(Number).filter(level => level === 1 || level === 2))].sort()
+            : [];
+          const unlockedFromCompletions = completedLevels.includes(1) ? 2 : 1;
+          return {
+            unlockedLevel: Math.min(2, Math.max(unlockedFromCompletions, Number(saved.unlockedLevel) || 1)),
+            completedLevels,
+            bestScores: saved.bestScores && typeof saved.bestScores === 'object' ? saved.bestScores : {},
+            bestTimes: saved.bestTimes && typeof saved.bestTimes === 'object' ? saved.bestTimes : {}
+          };
+        } catch (_) {
+          return freshProgress;
+        }
+      }
+
+      function saveCampaignProgress() {
+        try { localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(campaignProgress)); }
+        catch (_) { /* Campaign progress remains available for this session if storage is blocked. */ }
+      }
+
+      function updateLevelSelect() {
+        const levelOneComplete = campaignProgress.completedLevels.includes(1);
+        const levelTwoComplete = campaignProgress.completedLevels.includes(2);
+        const levelTwoUnlocked = campaignProgress.unlockedLevel >= 2;
+        const bestOne = campaignProgress.bestScores[1];
+        const bestTwo = campaignProgress.bestScores[2];
+        const bestOneTime = campaignProgress.bestTimes[1];
+        const bestTwoTime = campaignProgress.bestTimes[2];
+        document.getElementById('level1Status').textContent = levelOneComplete
+          ? `COMPLETED · ${String(bestOne || 0).padStart(6, '0')} PTS · ${formatMissionTime(bestOneTime || 0)}`
+          : 'AVAILABLE · FIRST OPERATION';
+        document.getElementById('levelCard2').classList.toggle('locked', !levelTwoUnlocked);
+        document.getElementById('playLevel2').disabled = !levelTwoUnlocked;
+        document.getElementById('level2Status').textContent = !levelTwoUnlocked
+          ? 'LOCKED — COMPLETE LEVEL 01'
+          : levelTwoComplete ? `COMPLETED · ${String(bestTwo || 0).padStart(6, '0')} PTS · ${formatMissionTime(bestTwoTime || 0)}` : 'UNLOCKED · FINAL OPERATION';
+        document.getElementById('level2ButtonText').textContent = levelTwoUnlocked ? 'DEPLOY' : 'LOCKED';
+        const completedCount = campaignProgress.completedLevels.length;
+        document.getElementById('campaignProgressText').textContent = `${completedCount} / 2 LEVELS`;
+        document.getElementById('campaignProgressFill').style.width = `${completedCount / 2 * 100}%`;
+        document.getElementById('campaignProgressFill').parentElement.setAttribute('aria-valuenow', completedCount);
+      }
 
       const rand = (min, max) => min + Math.random() * (max - min);
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -564,8 +658,9 @@
         document.getElementById('timerValue').textContent = trainingMode ? 'NO LIMIT' : `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
         document.getElementById('timerLabel').textContent = trainingMode ? 'Mission timer' : 'Time remaining';
         document.getElementById('timerValue').classList.toggle('urgent', !trainingMode && timeRemaining <= 30);
-        document.getElementById('levelLabel').textContent = finalMissionMode ? 'Mission mode' : trainingMode ? 'Flight mode' : 'Current level';
-        document.getElementById('levelValue').textContent = finalMissionMode ? 'FINAL' : trainingMode ? 'T1' : '01';
+        document.getElementById('levelLabel').textContent = trainingMode ? 'Flight mode' : 'Current level';
+        document.getElementById('levelValue').textContent = finalMissionMode ? '02' : trainingMode ? 'T1' : '01';
+        document.getElementById('levelTotal').textContent = trainingMode ? '—' : '02';
         document.getElementById('repairSummaryLabel').textContent = finalMissionMode ? 'FINAL RESTORATION' : 'RELAY NETWORK';
         document.getElementById('partsTotal').textContent = repairGoal;
         document.getElementById('repairTotal').textContent = repairGoal;
@@ -1374,6 +1469,7 @@
       }
 
       function startFinalMission() {
+        if (campaignProgress.unlockedLevel < 2) { openLevelSelect(); return; }
         trainingMode = false;
         finalMissionMode = true;
         resetMissionState();
@@ -1402,6 +1498,7 @@
       function launchMission() {
         gameState = 'playing';
         document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('levelSelectOverlay').classList.add('hidden');
         document.getElementById('instructionsOverlay').classList.add('hidden');
         document.getElementById('settingsOverlay').classList.add('hidden');
         document.getElementById('exitOverlay').classList.add('hidden');
@@ -1450,6 +1547,7 @@
         document.getElementById('instructionsOverlay').classList.add('hidden');
         document.getElementById('settingsOverlay').classList.add('hidden');
         document.getElementById('exitOverlay').classList.add('hidden');
+        document.getElementById('levelSelectOverlay').classList.add('hidden');
         document.getElementById('pauseButton').hidden = true;
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
         document.getElementById('missionTitle').textContent = 'Restore relay network';
@@ -1477,6 +1575,7 @@
         document.getElementById('winOverlay').classList.add('hidden');
         document.getElementById('failOverlay').classList.add('hidden');
         document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('levelSelectOverlay').classList.add('hidden');
         document.getElementById('pauseButton').hidden = true;
         prompt.classList.remove('visible');
         resetPositions();
@@ -1508,6 +1607,30 @@
         document.getElementById('exitOverlay').classList.remove('hidden');
       }
 
+      function openLevelSelect() {
+        updateLevelSelect();
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('levelSelectOverlay').classList.remove('hidden');
+      }
+
+      function closeLevelSelect() {
+        document.getElementById('levelSelectOverlay').classList.add('hidden');
+        document.getElementById('startOverlay').classList.remove('hidden');
+      }
+
+      function completeCampaignLevel() {
+        if (trainingMode) return;
+        const level = finalMissionMode ? 2 : 1;
+        if (!campaignProgress.completedLevels.includes(level)) campaignProgress.completedLevels.push(level);
+        campaignProgress.completedLevels.sort();
+        campaignProgress.unlockedLevel = Math.min(2, Math.max(campaignProgress.unlockedLevel, level + 1));
+        campaignProgress.bestScores[level] = Math.max(Number(campaignProgress.bestScores[level]) || 0, score);
+        const priorBest = Number(campaignProgress.bestTimes[level]);
+        if (!priorBest || missionTime < priorBest) campaignProgress.bestTimes[level] = missionTime;
+        saveCampaignProgress();
+        updateLevelSelect();
+      }
+
       function finishGame() {
         gameState = 'won';
         document.getElementById('pauseOverlay').classList.add('hidden');
@@ -1515,6 +1638,7 @@
         updateThrusterAudio();
         playCompletionCue();
         score += 500;
+        completeCampaignLevel();
         updateHud();
         populateResultStats('win');
         document.getElementById('stationStatus').textContent = 'ONLINE';
@@ -1619,12 +1743,12 @@
           return;
         }
         if (key === 'escape') {
-          const openDialog = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay'].find(id => !document.getElementById(id).classList.contains('hidden'));
+          const openDialog = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay', 'levelSelectOverlay'].find(id => !document.getElementById(id).classList.contains('hidden'));
           if (openDialog) { closeMenuDialog(openDialog); return; }
         }
         keys.add(key);
-        const menuDialogOpen = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay'].some(id => !document.getElementById(id).classList.contains('hidden'));
-        if (key === 'enter' && gameState === 'menu' && !menuDialogOpen) startGame();
+        const menuDialogOpen = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay', 'levelSelectOverlay'].some(id => !document.getElementById(id).classList.contains('hidden'));
+        if (key === 'enter' && gameState === 'menu' && !menuDialogOpen) openLevelSelect();
         if (key === 'r' && (gameState === 'won' || gameState === 'lost')) restartCurrentMission();
       });
       window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
@@ -1635,8 +1759,10 @@
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && gameState === 'playing') pauseGame();
       });
-      document.getElementById('startButton').addEventListener('click', startGame);
-      document.getElementById('finalMissionButton').addEventListener('click', startFinalMission);
+      document.getElementById('startButton').addEventListener('click', openLevelSelect);
+      document.getElementById('playLevel1').addEventListener('click', startGame);
+      document.getElementById('playLevel2').addEventListener('click', startFinalMission);
+      document.getElementById('levelSelectBackButton').addEventListener('click', closeLevelSelect);
       document.getElementById('trainingButton').addEventListener('click', startTraining);
       document.getElementById('restartButton').addEventListener('click', restartCurrentMission);
       document.getElementById('retryButton').addEventListener('click', restartCurrentMission);
@@ -1671,6 +1797,7 @@
       document.getElementById('returnToMenuButton').addEventListener('click', () => closeMenuDialog('exitOverlay'));
       document.getElementById('soundButton').addEventListener('click', () => setSoundEnabled(!soundOn));
       setSoundEnabled(soundOn);
+      updateLevelSelect();
       window.addEventListener('resize', resize);
       resize(); requestAnimationFrame(render);
     })();
