@@ -385,12 +385,12 @@
         modules = cellLocations.map((cell, i) => ({ x: clamp(cell.x, 40, width - 40), y: clamp(cell.y, 100, height - 90), phase: i * 2.4, collected: false }));
         const [primary, upper, lower] = satelliteFleet;
         const allRepairs = [
-          { x: primary.x - 47 * primary.scale, y: primary.y - 7 * primary.scale, label: 'ARRAY A', color: '#58d8e6', scale: primary.scale, fixed: false, progress: 0 },
-          { x: primary.x + 55 * primary.scale, y: primary.y - 7 * primary.scale, label: 'ARRAY B', color: '#b18bff', scale: primary.scale, fixed: false, progress: 0 },
-          { x: upper.x - 34 * upper.scale, y: upper.y - 5 * upper.scale, label: 'ARRAY C', color: '#58d8e6', scale: upper.scale, fixed: false, progress: 0 },
-          { x: upper.x + 34 * upper.scale, y: upper.y + 4 * upper.scale, label: 'ANTENNA', color: '#ffc975', scale: upper.scale, fixed: false, progress: 0 },
-          { x: lower.x - 31 * lower.scale, y: lower.y + 7 * lower.scale, label: 'CORE', color: '#b18bff', scale: lower.scale, fixed: false, progress: 0 },
-          { x: lower.x + 32 * lower.scale, y: lower.y - 5 * lower.scale, label: 'BEACON', color: '#ffc975', scale: lower.scale, fixed: false, progress: 0 }
+          { x: primary.x - 47 * primary.scale, y: primary.y - 7 * primary.scale, satelliteId: primary.id, component: 'left-array', label: 'ARRAY A', color: '#58d8e6', scale: primary.scale, fixed: false, progress: 0 },
+          { x: primary.x + 55 * primary.scale, y: primary.y - 7 * primary.scale, satelliteId: primary.id, component: 'right-array', label: 'ARRAY B', color: '#b18bff', scale: primary.scale, fixed: false, progress: 0 },
+          { x: upper.x - 34 * upper.scale, y: upper.y - 5 * upper.scale, satelliteId: upper.id, component: 'left-array', label: 'ARRAY C', color: '#58d8e6', scale: upper.scale, fixed: false, progress: 0 },
+          { x: upper.x + 34 * upper.scale, y: upper.y + 4 * upper.scale, satelliteId: upper.id, component: 'antenna', label: 'ANTENNA', color: '#ffc975', scale: upper.scale, fixed: false, progress: 0 },
+          { x: lower.x - 31 * lower.scale, y: lower.y + 7 * lower.scale, satelliteId: lower.id, component: 'core', label: 'CORE', color: '#b18bff', scale: lower.scale, fixed: false, progress: 0 },
+          { x: lower.x + 32 * lower.scale, y: lower.y - 5 * lower.scale, satelliteId: lower.id, component: 'beacon', label: 'BEACON', color: '#ffc975', scale: lower.scale, fixed: false, progress: 0 }
         ];
         repairGoal = trainingMode ? 1 : REPAIR_COUNT;
         repairs = trainingMode ? allRepairs.slice(0, 1) : allRepairs;
@@ -596,38 +596,68 @@
 
       function drawSatellite(satellite, time) {
         const s = satellite.scale, x = satellite.x, y = satellite.y;
+        const repairFor = component => repairs.find(repair => repair.satelliteId === satellite.id && repair.component === component);
+        const leftArray = repairFor('left-array');
+        const rightArray = repairFor('right-array');
+        const antenna = repairFor('antenna');
+        const core = repairFor('core');
+        const beacon = repairFor('beacon');
+        const antennaDamaged = antenna && !antenna.fixed;
+        const coreDamaged = core && !core.fixed;
+        const beaconDamaged = beacon && !beacon.fixed;
         ctx.save(); ctx.translate(x, y);
         // Antenna and central service bus.
-        ctx.strokeStyle = '#9eb6c4'; ctx.lineWidth = 2 * s;
-        ctx.beginPath(); ctx.moveTo(-2 * s, -20 * s); ctx.lineTo(-2 * s, -46 * s); ctx.lineTo(-12 * s, -55 * s); ctx.stroke();
+        ctx.strokeStyle = antennaDamaged ? '#ff8b78' : '#9eb6c4'; ctx.lineWidth = 2 * s;
+        ctx.beginPath(); ctx.moveTo(-2 * s, -20 * s); ctx.lineTo(-2 * s, (antennaDamaged ? -34 : -46) * s);
+        if (antennaDamaged) ctx.moveTo(-2 * s, -42 * s);
+        ctx.lineTo(-12 * s, -55 * s); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-13 * s, -55 * s); ctx.quadraticCurveTo(-3 * s, -66 * s, 9 * s, -55 * s); ctx.stroke();
         ctx.fillStyle = '#b7c8ce'; ctx.beginPath(); ctx.arc(-2 * s, -20 * s, 3 * s, 0, Math.PI * 2); ctx.fill();
+        if (antennaDamaged) {
+          ctx.globalAlpha = .5 + (Math.sin(time * 16) + 1) * .22;
+          ctx.fillStyle = '#ff8b78'; ctx.shadowColor = '#ff786e'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(-2 * s, -38 * s, 2.4 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+        }
         const body = ctx.createLinearGradient(-18 * s, -22 * s, 20 * s, 23 * s);
         body.addColorStop(0, '#d7e0d9'); body.addColorStop(.46, '#82969e'); body.addColorStop(1, '#435967');
         roundedRect(-21 * s, -22 * s, 42 * s, 48 * s, 7 * s, body, 'rgba(218,237,235,.68)');
         roundedRect(-13 * s, -15 * s, 26 * s, 25 * s, 4 * s, '#233a4a', 'rgba(215,237,235,.18)');
-        ctx.fillStyle = '#66e4eb'; ctx.shadowColor = '#66e4eb'; ctx.shadowBlur = 10;
+        ctx.fillStyle = coreDamaged ? '#ff806f' : '#66e4eb'; ctx.shadowColor = coreDamaged ? '#ff786e' : '#66e4eb'; ctx.shadowBlur = 10;
         ctx.beginPath(); ctx.arc(0, -3 * s, 3.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        if (coreDamaged) {
+          ctx.strokeStyle = 'rgba(255,129,111,.8)'; ctx.lineWidth = 1.2 * s;
+          ctx.beginPath(); ctx.moveTo(-10 * s, 9 * s); ctx.lineTo(-3 * s, 3 * s); ctx.lineTo(1 * s, 8 * s); ctx.lineTo(10 * s, 0); ctx.stroke();
+        }
         ctx.fillStyle = '#adb9b2'; ctx.fillRect(-18 * s, 18 * s, 36 * s, 3 * s);
         // Solar array wings.
-        drawSolarWing(-1, -56 * s, -9 * s, 78 * s, s, time);
-        drawSolarWing(1, 21 * s, -9 * s, 78 * s, s, time);
+        drawSolarWing(-1, -56 * s, -9 * s, 78 * s, s, time, !!leftArray && !leftArray.fixed);
+        drawSolarWing(1, 21 * s, -9 * s, 78 * s, s, time, !!rightArray && !rightArray.fixed);
         // Lower equipment boom.
         ctx.strokeStyle = '#9cabb1'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(0, 25 * s); ctx.lineTo(0, 47 * s); ctx.stroke();
-        ctx.fillStyle = '#d4c195'; ctx.beginPath(); ctx.arc(0, 49 * s, 5 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = beaconDamaged ? '#ff8977' : '#d4c195';
+        ctx.shadowColor = beaconDamaged ? '#ff786e' : 'transparent'; ctx.shadowBlur = beaconDamaged ? 10 : 0;
+        ctx.beginPath(); ctx.arc(0, 49 * s, 5 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(190,211,222,.62)'; ctx.font = `${7 * s}px DM Mono, monospace`; ctx.textAlign = 'center';
         ctx.fillText(satellite.id, 0, 64 * s);
         ctx.restore();
       }
 
-      function drawSolarWing(direction, x, y, w, s, time) {
+      function drawSolarWing(direction, x, y, w, s, time, damaged = false) {
         ctx.save(); ctx.translate(x, y); ctx.scale(direction, 1);
         ctx.fillStyle = '#a4b1a9'; ctx.fillRect(-5 * s, -3 * s, w + 10 * s, 4 * s);
         for (let i = 0; i < 4; i++) {
           const px = i * w / 4;
-          ctx.fillStyle = '#123b5b'; ctx.fillRect(px, -19 * s, w / 4 - 2 * s, 38 * s);
-          ctx.strokeStyle = 'rgba(87,197,225,.7)'; ctx.lineWidth = 1 * s; ctx.strokeRect(px, -19 * s, w / 4 - 2 * s, 38 * s);
+          const panelDamaged = damaged && (i === 1 || i === 2);
+          ctx.fillStyle = panelDamaged ? '#482d3b' : '#123b5b'; ctx.fillRect(px, -19 * s, w / 4 - 2 * s, 38 * s);
+          ctx.strokeStyle = panelDamaged ? 'rgba(255,126,112,.78)' : 'rgba(87,197,225,.7)'; ctx.lineWidth = 1 * s; ctx.strokeRect(px, -19 * s, w / 4 - 2 * s, 38 * s);
           ctx.strokeStyle = 'rgba(88,173,207,.32)'; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px + w / 4 - 2 * s, 0); ctx.stroke();
+        }
+        if (damaged) {
+          ctx.beginPath(); ctx.moveTo(w * .36, -16 * s); ctx.lineTo(w * .48, -5 * s); ctx.lineTo(w * .43, 2 * s); ctx.lineTo(w * .62, 16 * s);
+          ctx.strokeStyle = `rgba(255,133,114,${.62 + Math.sin(time * 9) * .2})`; ctx.lineWidth = 1.5 * s; ctx.stroke();
+          ctx.globalAlpha = .45 + (Math.sin(time * 14) + 1) * .2;
+          ctx.fillStyle = '#ff967b'; ctx.shadowColor = '#ff786e'; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.arc(w * .62, Math.sin(time * 8) * 5 * s, 2 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
         }
         ctx.globalAlpha = .12 + (Math.sin(time * 2 + direction) + 1) * .1;
         ctx.fillStyle = '#75eafa'; ctx.fillRect(0, -19 * s, w, 38 * s); ctx.globalAlpha = 1;
