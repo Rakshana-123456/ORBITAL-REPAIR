@@ -105,7 +105,9 @@
     .pause-btn { pointer-events: auto; min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; color: #b8c9d8; background: var(--panel); font: 9px 'DM Mono', monospace; letter-spacing: .08em; cursor: pointer; }
     .pause-btn:hover { border-color: rgba(102,228,235,.45); color: var(--cyan); }
     .overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: rgba(3,8,15,.5); backdrop-filter: blur(5px); transition: opacity .25s ease, visibility .25s ease; }
+    .overlay .dialog { transition: transform .26s cubic-bezier(.22,1,.36,1), opacity .25s ease; }
     .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .overlay.hidden .dialog { transform: scale(.96) translateY(8px); }
     .dialog { width: min(440px, 100%); padding: 35px; border: 1px solid rgba(146,205,224,.22); border-radius: 22px; background: linear-gradient(145deg, rgba(15,34,54,.96), rgba(7,17,30,.97)); box-shadow: 0 30px 100px rgba(0,0,0,.4); text-align: center; }
     .dialog-icon { width: 58px; height: 58px; margin: 0 auto 21px; display: grid; place-items: center; border: 1px solid rgba(102,228,235,.35); border-radius: 18px; color: var(--cyan); background: rgba(43,142,157,.12); }
     .dialog-icon svg { width: 30px; height: 30px; }
@@ -944,21 +946,31 @@
         const visual = campaignVisuals[(campaignLevel > 0 ? campaignLevel : 1) - 1];
         const gradient = ctx.createLinearGradient(0, 0, width, height);
         const levelGradients = [
-          ['#081629', '#0b1525', '#101725'], ['#120f25', '#15182d', '#171625'],
-          ['#071c2a', '#10202e', '#151b2d'], ['#20131d', '#221a27', '#151622'],
-          ['#230d25', '#1d1327', '#101522']
+          ['#061324', '#091426', '#0d1624'], ['#100d24', '#14172e', '#161524'],
+          ['#061a28', '#0d1f2e', '#131a2c'], ['#1f111b', '#211826', '#131420'],
+          ['#210b24', '#1b1126', '#0e1320']
         ][(campaignLevel > 0 ? campaignLevel : 1) - 1];
         gradient.addColorStop(0, levelGradients[0]); gradient.addColorStop(.52, levelGradients[1]); gradient.addColorStop(1, levelGradients[2]);
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
-        const haze = ctx.createRadialGradient(width * .72, height * .28, 10, width * .72, height * .28, width * .72);
-        haze.addColorStop(0, `rgba(${visual.haze},${campaignLevel >= 3 ? .24 : .19})`); haze.addColorStop(1, 'rgba(10,17,30,0)');
+        // Volumetric nebula clouds tailored to each level.
+        const px = (player.x - width * .5) * .018, py = (player.y - height * .5) * .018;
+        const haze = ctx.createRadialGradient(width * .72 - px, height * .28 - py, 10, width * .72 - px, height * .28 - py, width * .75);
+        haze.addColorStop(0, `rgba(${visual.haze},${campaignLevel >= 3 ? .28 : .22})`);
+        haze.addColorStop(.55, `rgba(${visual.storm},${campaignLevel >= 3 ? .08 : .05})`);
+        haze.addColorStop(1, 'rgba(10,17,30,0)');
         ctx.fillStyle = haze; ctx.fillRect(0, 0, width, height);
-        stars.forEach(star => {
-          const twinkle = .55 + Math.sin(time * star.speed + star.phase) * .35;
-          ctx.globalAlpha = star.a * twinkle;
-          const x = (star.x + Math.sin(time * .08 + star.phase) * star.driftX + width) % width;
-          const y = (star.y + Math.cos(time * .06 + star.phase) * star.driftY + height) % height;
-          ctx.fillStyle = '#d8edff'; ctx.beginPath(); ctx.arc(x, y, star.r, 0, Math.PI * 2); ctx.fill();
+        const haze2 = ctx.createRadialGradient(width * .24 - px * .6, height * .72 - py * .6, 8, width * .24 - px * .6, height * .72 - py * .6, width * .52);
+        haze2.addColorStop(0, `rgba(${visual.storm},.12)`); haze2.addColorStop(1, 'rgba(10,17,30,0)');
+        ctx.fillStyle = haze2; ctx.fillRect(0, 0, width, height);
+        // Multi-layered parallax starfield.
+        stars.forEach((star, idx) => {
+          const depth = (idx % 3 + 1) * .35;
+          const twinkle = .55 + Math.sin(time * star.speed + star.phase) * .38;
+          ctx.globalAlpha = Math.min(1, star.a * twinkle);
+          const x = (star.x - px * depth + Math.sin(time * .08 + star.phase) * star.driftX + width * 2) % width;
+          const y = (star.y - py * depth + Math.cos(time * .06 + star.phase) * star.driftY + height * 2) % height;
+          ctx.fillStyle = idx % 7 === 0 ? '#a8e6ff' : idx % 11 === 0 ? '#ffe5c4' : '#d8edff';
+          ctx.beginPath(); ctx.arc(x, y, star.r, 0, Math.PI * 2); ctx.fill();
         });
         ctx.globalAlpha = 1;
         drawAsteroidBelt(time);
@@ -1066,6 +1078,14 @@
           ctx.beginPath(); ctx.ellipse(cx + shift, cy + band * radius * .35, radius * .94, radius * .16, .12, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.restore();
+        if (campaignLevel === 2 || campaignLevel === 4 || campaignLevel === 5) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(${visual.storm},.38)`; ctx.lineWidth = Math.max(1.2, radius * .14);
+          ctx.beginPath(); ctx.ellipse(cx, cy, radius * 1.75, radius * .42, -.24, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = `rgba(255,255,255,.16)`; ctx.lineWidth = .8;
+          ctx.beginPath(); ctx.ellipse(cx, cy, radius * 1.95, radius * .48, -.24, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
         const moonAngle = time * .24;
         const moonX = cx + Math.cos(moonAngle) * radius * 1.8;
         const moonY = cy + Math.sin(moonAngle) * radius * .75;
@@ -1366,9 +1386,12 @@
           ctx.strokeStyle = `rgba(150,217,255,${.6 + Math.sin(time * 8) * .22})`; ctx.lineWidth = 1.5; ctx.shadowColor = '#81c9ff'; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
         }
         if (player.thrusting) {
-          const flame = 8 + (Math.sin(time * 38) + 1) * 4;
-          ctx.fillStyle = 'rgba(96,225,238,.8)'; ctx.shadowColor = '#66e4eb'; ctx.shadowBlur = 12;
-          ctx.beginPath(); ctx.moveTo(-5, 14); ctx.lineTo(0, 14 + flame); ctx.lineTo(5, 14); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+          const flame = 9 + (Math.sin(time * 38) + 1) * 4.5;
+          ctx.fillStyle = 'rgba(96,225,238,.78)'; ctx.shadowColor = '#66e4eb'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.moveTo(-5.5, 14); ctx.lineTo(0, 14 + flame); ctx.lineTo(5.5, 14); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(235,253,255,.92)';
+          ctx.beginPath(); ctx.moveTo(-2.5, 14); ctx.lineTo(0, 14 + flame * .6); ctx.lineTo(2.5, 14); ctx.closePath(); ctx.fill();
+          ctx.shadowBlur = 0;
         }
         // Backpack, suit and helmet.
         roundedRect(-10, -5, 20, 21, 6, '#d5dfdc', '#f4ffff');
@@ -1378,6 +1401,7 @@
         ctx.beginPath(); ctx.ellipse(4, 17, 4, 7, .12 - limbSway, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#edf5ef'; ctx.beginPath(); ctx.arc(0, -8, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#17364c'; ctx.beginPath(); ctx.ellipse(0, -8, 7, 6.5, -.12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(210,248,255,.55)'; ctx.beginPath(); ctx.ellipse(-2.5, -10.5, 2.2, 1.1, -.45, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(164,245,247,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, -8, 9.5, -.25, Math.PI + .25); ctx.stroke();
         ctx.fillStyle = '#66e4eb'; ctx.beginPath(); ctx.arc(0, 3, 2, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -1417,23 +1441,23 @@
         if (dx || dy) {
           const targetAngle = Math.atan2(dx, -dy);
           const angleDelta = Math.atan2(Math.sin(targetAngle - player.angle), Math.cos(targetAngle - player.angle));
-          player.angle += angleDelta * (1 - Math.exp(-(trainingMode ? 12 : 8) * dt));
+          player.angle += angleDelta * (1 - Math.exp(-(trainingMode ? 15 : 11.5) * dt));
         }
         if (trainingMode) {
           // Training uses eased direct steering so new pilots can stop and turn without drifting far.
-          const response = 1 - Math.exp(-8 * dt);
-          const targetVx = dx / magnitude * 165;
-          const targetVy = dy / magnitude * 165;
+          const response = 1 - Math.exp(-10 * dt);
+          const targetVx = dx / magnitude * 175;
+          const targetVy = dy / magnitude * 175;
           player.vx += (targetVx - player.vx) * response;
           player.vy += (targetVy - player.vy) * response;
         } else {
           // Standard flight preserves momentum after each short directional thrust.
           if (dx || dy) {
-            const thrust = speedBoostTimer > 0 ? 470 : 290;
+            const thrust = speedBoostTimer > 0 ? 510 : 325;
             player.vx += dx / magnitude * thrust * dt;
             player.vy += dy / magnitude * thrust * dt;
           }
-          const drag = Math.pow(.9988, dt * 60);
+          const drag = Math.pow(.996, dt * 60);
           player.vx *= drag; player.vy *= drag;
         }
         const maxSpeed = trainingMode ? 165 : speedBoostTimer > 0 ? 340 : 250;
@@ -1588,6 +1612,11 @@
         const dt = Math.min((time - lastTime) / 1000 || 0, .04);
         lastTime = time; elapsed = time / 1000;
         update(dt);
+        ctx.save();
+        if (window.screenShake > 0) {
+          window.screenShake = Math.max(0, window.screenShake - dt * 28);
+          ctx.translate((Math.random() - .5) * window.screenShake, (Math.random() - .5) * window.screenShake);
+        }
         drawBackground(elapsed);
         drawObstacles(elapsed);
         activeSatelliteFleet().forEach(site => drawSatellite(site, elapsed));
@@ -1596,6 +1625,12 @@
         drawPowerUps(elapsed);
         drawParticles();
         drawPlayer(elapsed);
+        ctx.restore();
+        if (window.levelTransition > 0) {
+          window.levelTransition = Math.max(0, window.levelTransition - dt * 1.8);
+          ctx.fillStyle = `rgba(4,10,20,${window.levelTransition * .85})`;
+          ctx.fillRect(0, 0, width, height);
+        }
         requestAnimationFrame(render);
       }
 
