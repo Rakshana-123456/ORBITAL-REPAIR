@@ -40,11 +40,16 @@
     .brand-mark svg { width: 21px; height: 21px; }
     .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .16em; }
     .brand-sub { margin-top: 3px; color: var(--muted); font: 10px 'DM Mono', monospace; letter-spacing: .12em; }
-    .hud { display: flex; gap: 10px; }
-    .hud-card { min-width: 132px; padding: 11px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); backdrop-filter: blur(14px); }
+    .hud { display: grid; grid-template-columns: repeat(4, minmax(82px, 1fr)); gap: 7px; width: min(440px, 52vw); }
+    .hud-card { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); backdrop-filter: blur(14px); }
     .hud-label { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
-    .hud-value { margin-top: 5px; font-size: 14px; font-weight: 600; }
+    .hud-value { margin-top: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .parts-count { color: var(--cyan); }
+    .hud-meter { height: 3px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: rgba(144,173,196,.17); }
+    .hud-meter-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #71e4b7; transition: width .25s ease, background-color .25s ease; }
+    .hud-meter-fill.low { background: #ff9a79; }
+    #oxygenFill { background: #66e4eb; }
+    #oxygenFill.low { background: #ffca72; }
     .mission {
       position: absolute; top: 105px; left: 30px; z-index: 2; width: 250px; padding: 17px 18px;
       border: 1px solid var(--line); border-radius: 14px; background: var(--panel); backdrop-filter: blur(14px);
@@ -100,11 +105,11 @@
       .topbar { top: 16px; left: 16px; right: 16px; flex-wrap: wrap; }
       .brand-mark { width: 33px; height: 33px; }
       .brand-name { font-size: 11px; }
-      .hud { margin-left: auto; gap: 6px; }
-      .hud-card { min-width: auto; padding: 8px 10px; }
+      .hud { width: 100%; max-width: none; margin-left: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+      .hud-card { padding: 7px 8px; }
       .hud-label { font-size: 8px; }
       .hud-value { font-size: 11px; }
-      .mission { top: 91px; left: 16px; width: 205px; padding: 13px; }
+      .mission { top: 151px; left: 16px; width: 205px; padding: 13px; }
       .mission h1 { font-size: 14px; }
       .mission p { font-size: 10px; }
       .repair-summary { margin-top: 10px; }
@@ -131,6 +136,11 @@
       <div class="hud">
         <div class="hud-card"><div class="hud-label">Repair modules</div><div class="hud-value"><span class="parts-count" id="partsCount">0</span> <span style="color:#71859a">/ 3</span></div></div>
         <div class="hud-card"><div class="hud-label">Station status</div><div class="hud-value" id="stationStatus">CRITICAL</div></div>
+        <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="scoreValue">000000</div></div>
+        <div class="hud-card"><div class="hud-label">Current level</div><div class="hud-value">01 <span style="color:#71859a">/ 01</span></div></div>
+        <div class="hud-card"><div class="hud-label">Mission time</div><div class="hud-value" id="timerValue">00:00</div></div>
+        <div class="hud-card"><div class="hud-label">Health <span id="healthValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Astronaut health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="healthFill"></span></div></div>
+        <div class="hud-card"><div class="hud-label">Oxygen <span id="oxygenValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Suit oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="oxygenFill"></span></div></div>
       </div>
     </header>
 
@@ -179,6 +189,16 @@
         <button class="primary-btn" id="restartButton">PLAY AGAIN <span aria-hidden="true">↻</span></button>
       </div>
     </section>
+
+    <section class="overlay hidden" id="failOverlay">
+      <div class="dialog">
+        <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 8v10m0 5h.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="eyebrow">LIFE SUPPORT LOST</div>
+        <h2>Mission interrupted.</h2>
+        <p>Your suit systems are depleted. Return to the airlock and try the repair run again.</p>
+        <button class="primary-btn" id="retryButton">RETRY MISSION <span aria-hidden="true">↻</span></button>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -196,6 +216,7 @@
       let elapsed = 0;
       let started = false;
       let won = false;
+      let lost = false;
       let soundOn = true;
       let audioContext;
       let stars = [];
@@ -204,6 +225,10 @@
       let repairs = [];
       let collected = 0;
       let targetRepair = null;
+      let score = 0;
+      let health = 100;
+      let oxygen = 100;
+      let missionTime = 0;
       const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, repairing: 0, invulnerable: 0 };
       const satellite = { x: 0, y: 0, scale: 1 };
 
@@ -231,7 +256,9 @@
         player.y = height * .63;
         player.vx = 0;
         player.vy = 0;
+        player.angle = 0;
         player.thrusting = false;
+        player.repairing = 0;
         const offsets = [{ x: -width * .20, y: height * .21 }, { x: width * .07, y: -height * .32 }, { x: width * .27, y: height * .22 }];
         modules = offsets.map((o, i) => ({ x: clamp(satellite.x + o.x, 40, width - 40), y: clamp(satellite.y + o.y, 100, height - 90), phase: i * 2.4, collected: false }));
         repairs = [
@@ -241,6 +268,30 @@
         ];
         targetRepair = null;
         updateRepairTracker(false, null);
+        updateHud();
+      }
+
+      function updateHud() {
+        document.getElementById('scoreValue').textContent = String(score).padStart(6, '0');
+        document.getElementById('timerValue').textContent = `${String(Math.floor(missionTime / 60)).padStart(2, '0')}:${String(Math.floor(missionTime % 60)).padStart(2, '0')}`;
+        document.getElementById('healthValue').textContent = `${Math.ceil(health)}%`;
+        document.getElementById('oxygenValue').textContent = `${Math.ceil(oxygen)}%`;
+        const healthFill = document.getElementById('healthFill');
+        const oxygenFill = document.getElementById('oxygenFill');
+        healthFill.style.width = `${health}%`;
+        oxygenFill.style.width = `${oxygen}%`;
+        healthFill.classList.toggle('low', health <= 30);
+        oxygenFill.classList.toggle('low', oxygen <= 25);
+        healthFill.parentElement.setAttribute('aria-valuenow', Math.ceil(health));
+        oxygenFill.parentElement.setAttribute('aria-valuenow', Math.ceil(oxygen));
+      }
+
+      function damagePlayer(amount) {
+        if (player.invulnerable > 0 || won || lost) return;
+        health = Math.max(0, health - amount);
+        player.invulnerable = 1.25;
+        updateHud();
+        if (health <= 0) failMission();
       }
 
       function playTone(frequency, duration = .1, type = 'sine') {
@@ -414,7 +465,13 @@
       }
 
       function update(dt) {
-        if (!started || won) return;
+        if (!started || won || lost) return;
+        const previousSecond = Math.floor(missionTime);
+        missionTime += dt;
+        oxygen = Math.max(0, oxygen - dt * .3);
+        if (oxygen === 0) health = Math.max(0, health - dt * 1.4);
+        if (Math.floor(missionTime) !== previousSecond || oxygen === 0) updateHud();
+        if (health <= 0) { failMission(); return; }
         const up = keys.has('w') || keys.has('arrowup');
         const down = keys.has('s') || keys.has('arrowdown');
         const left = keys.has('a') || keys.has('arrowleft');
@@ -441,18 +498,24 @@
         player.y += player.vy * dt;
         const bounds = { left: 28, right: width - 28, top: 66, bottom: height - 36 };
         if (player.x < bounds.left || player.x > bounds.right) {
+          const impactSpeed = Math.abs(player.vx);
           player.x = clamp(player.x, bounds.left, bounds.right);
           player.vx *= -.42;
+          if (impactSpeed > 220) damagePlayer(12);
         }
         if (player.y < bounds.top || player.y > bounds.bottom) {
+          const impactSpeed = Math.abs(player.vy);
           player.y = clamp(player.y, bounds.top, bounds.bottom);
           player.vy *= -.42;
+          if (impactSpeed > 220) damagePlayer(12);
         }
         if (player.invulnerable > 0) player.invulnerable -= dt;
+        if (lost) return;
 
         modules.forEach(module => {
           if (!module.collected && distance(player, module) < 27) {
             module.collected = true; collected++;
+            score += 100; updateHud();
             document.getElementById('partsCount').textContent = collected;
             burst(module.x, module.y, '#66e4eb', 22); playTone(680, .12); setTimeout(() => playTone(920, .14), 90);
           }
@@ -478,6 +541,7 @@
           player.repairing = nearest.progress;
           if (nearest.progress >= 1) {
             nearest.fixed = true; collected--; document.getElementById('partsCount').textContent = collected;
+            score += 250; updateHud();
             const index = repairs.indexOf(nearest);
             const task = document.getElementById(`task-${index}`);
             task.classList.add('done'); task.classList.remove('current');
@@ -558,21 +622,36 @@
 
       function finishGame() {
         won = true;
+        score += 500;
+        updateHud();
         document.getElementById('stationStatus').textContent = 'ONLINE';
         prompt.classList.remove('visible');
         setTimeout(() => document.getElementById('winOverlay').classList.remove('hidden'), 500);
       }
 
+      function failMission() {
+        if (lost || won) return;
+        lost = true;
+        keys.clear();
+        document.getElementById('stationStatus').textContent = 'OFFLINE';
+        prompt.classList.remove('visible');
+        setTimeout(() => document.getElementById('failOverlay').classList.remove('hidden'), 350);
+      }
+
       function restartGame() {
-        won = false; started = false; collected = 0; particles = []; keys.clear();
+        won = false; lost = false; started = false; collected = 0; particles = []; keys.clear();
+        score = 0; health = 100; oxygen = 100; missionTime = 0;
+        player.invulnerable = 0;
         document.getElementById('partsCount').textContent = '0';
         document.getElementById('stationStatus').textContent = 'CRITICAL';
+        updateHud();
         repairs.forEach((_, i) => {
           const task = document.getElementById(`task-${i}`); task.classList.remove('done', 'current');
           document.getElementById(`taskStatus-${i}`).textContent = 'OFFLINE';
         });
         resetPositions();
         document.getElementById('winOverlay').classList.add('hidden');
+        document.getElementById('failOverlay').classList.add('hidden');
         document.getElementById('startOverlay').classList.remove('hidden');
       }
 
@@ -581,12 +660,13 @@
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
         keys.add(key);
         if (key === 'enter' && !started) startGame();
-        if (key === 'r' && won) restartGame();
+        if (key === 'r' && (won || lost)) restartGame();
       });
       window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
       window.addEventListener('blur', () => keys.clear());
       document.getElementById('startButton').addEventListener('click', startGame);
       document.getElementById('restartButton').addEventListener('click', restartGame);
+      document.getElementById('retryButton').addEventListener('click', restartGame);
       document.getElementById('soundButton').addEventListener('click', () => {
         soundOn = !soundOn;
         document.getElementById('soundIcon').innerHTML = soundOn
