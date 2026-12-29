@@ -44,6 +44,7 @@
     .hud-card { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); backdrop-filter: blur(14px); }
     .hud-label { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
     .hud-value { margin-top: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hud-value.urgent { color: #ff9a79; text-shadow: 0 0 12px rgba(255,132,119,.35); }
     .parts-count { color: var(--cyan); }
     .hud-meter { height: 3px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: rgba(144,173,196,.17); }
     .hud-meter-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: #71e4b7; transition: width .25s ease, background-color .25s ease; }
@@ -182,7 +183,7 @@
         <div class="hud-card"><div class="hud-label">Station status</div><div class="hud-value" id="stationStatus">CRITICAL</div></div>
         <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="scoreValue">000000</div></div>
         <div class="hud-card"><div class="hud-label" id="levelLabel">Current level</div><div class="hud-value"><span id="levelValue">01</span> <span style="color:#71859a">/ 01</span></div></div>
-        <div class="hud-card"><div class="hud-label">Mission time</div><div class="hud-value" id="timerValue">00:00</div></div>
+        <div class="hud-card"><div class="hud-label" id="timerLabel">Time remaining</div><div class="hud-value" id="timerValue">03:30</div></div>
         <div class="hud-card"><div class="hud-label">Health <span id="healthValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Astronaut health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="healthFill"></span></div></div>
         <div class="hud-card"><div class="hud-label">Oxygen <span id="oxygenValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Suit oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="oxygenFill"></span></div></div>
       </div>
@@ -191,7 +192,7 @@
     <aside class="mission">
       <div class="mission-kicker" id="missionKicker">// ACTIVE OBJECTIVE</div>
       <h1 id="missionTitle">Bring satellite online</h1>
-      <p id="missionDescription">Use short thruster bursts to drift between modules, then service each damaged panel.</p>
+      <p id="missionDescription">Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.</p>
       <div class="repair-summary">
         <div class="repair-summary-head"><span>SATELLITE REPAIRS</span><strong><span id="repairCount">0</span> / <span id="repairTotal">3</span></strong></div>
         <div class="progress-track" role="progressbar" aria-label="Satellite repairs complete" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span class="progress-fill" id="repairOverallFill"></span></div>
@@ -219,8 +220,8 @@
           <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4 19 13l9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></div>
           <div class="eyebrow">DEEP SPACE SERVICE / SECTOR 07</div>
           <h2>ORBITAL<br>REPAIR</h2>
-          <p>Your relay satellite is dark. Recover the repair cells, restore its arrays, and bring the signal back online.</p>
-          <div class="menu-tags"><span class="menu-tag">ZERO-G FLIGHT</span><span class="menu-tag">3 REPAIR CELLS</span><span class="menu-tag">SINGLE PLAYER</span></div>
+          <p>Your relay satellite is dark. Recover the repair cells, dodge drifting debris, and restore the arrays before the repair window closes.</p>
+          <div class="menu-tags"><span class="menu-tag">ZERO-G FLIGHT</span><span class="menu-tag">DRIFTING DEBRIS</span><span class="menu-tag">TIMED REPAIR</span></div>
         </div>
         <div class="menu-actions">
           <div class="menu-section-label">MISSION CONTROL / READY</div>
@@ -242,7 +243,7 @@
         <div class="instruction-list">
           <div class="instruction-row"><div class="menu-key">W A S D<br>↑ ↓ ← →</div><div><strong>Thrust and drift</strong><small>Steer through the field and collect glowing repair cells.</small></div></div>
           <div class="instruction-row"><div class="menu-key">E / SPACE</div><div><strong>Repair a point</strong><small>Hold near a damaged array or beacon. One cell is used for each completed repair.</small></div></div>
-          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit</strong><small>Oxygen drains over time. Hard impacts hurt; empty oxygen drains health.</small></div></div>
+          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Oxygen drains, impacts hurt, and the repair window is limited. Avoid the moving asteroids.</small></div></div>
         </div>
         <div class="dialog-actions"><button class="primary-btn" id="closeInstructionsButton">BACK TO MENU</button></div>
       </div>
@@ -254,7 +255,7 @@
         <h2>Settings</h2>
         <p>Adjust mission challenge and suit audio before launch.</p>
         <div class="settings-list">
-          <label class="setting-row" for="difficultySelect"><span><strong>Mission difficulty</strong><small>Changes oxygen use, repair speed, and impact damage.</small></span><select class="setting-select" id="difficultySelect"><option value="cadet">Cadet</option><option value="pilot" selected>Pilot</option><option value="veteran">Veteran</option></select></label>
+          <label class="setting-row" for="difficultySelect"><span><strong>Mission difficulty</strong><small>Changes the deadline, debris field, oxygen use, and damage.</small></span><select class="setting-select" id="difficultySelect"><option value="cadet">Cadet</option><option value="pilot" selected>Pilot</option><option value="veteran">Veteran</option></select></label>
           <label class="setting-row" for="settingsSound"><span><strong>Sound effects</strong><small>Toggle collection and repair audio.</small></span><input class="setting-toggle" id="settingsSound" type="checkbox" checked></label>
         </div>
         <div class="dialog-actions"><button class="menu-option" id="cancelSettingsButton">CANCEL</button><button class="primary-btn" id="saveSettingsButton">SAVE SETTINGS</button></div>
@@ -284,9 +285,9 @@
     <section class="overlay hidden" id="failOverlay">
       <div class="dialog">
         <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 8v10m0 5h.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="1.5"/></svg></div>
-        <div class="eyebrow">LIFE SUPPORT LOST</div>
-        <h2>Mission interrupted.</h2>
-        <p>Your suit systems are depleted. Return to the airlock and try the repair run again.</p>
+        <div class="eyebrow" id="failEyebrow">LIFE SUPPORT LOST</div>
+        <h2 id="failTitle">Mission interrupted.</h2>
+        <p id="failMessage">Your suit systems are depleted. Return to the airlock and try the repair run again.</p>
         <button class="primary-btn" id="retryButton">RETRY MISSION <span aria-hidden="true">↻</span></button>
       </div>
     </section>
@@ -302,9 +303,9 @@
       const REPAIR_COUNT = 3;
       let repairGoal = REPAIR_COUNT;
       const difficultySettings = {
-        cadet: { oxygenRate: .18, impactDamage: 7, repairSeconds: 1.05 },
-        pilot: { oxygenRate: .3, impactDamage: 12, repairSeconds: 1.25 },
-        veteran: { oxygenRate: .45, impactDamage: 18, repairSeconds: 1.55 }
+        cadet: { oxygenRate: .18, impactDamage: 7, repairSeconds: 1.05, timeLimit: 300, obstacleCount: 4, obstacleSpeed: .75 },
+        pilot: { oxygenRate: .3, impactDamage: 12, repairSeconds: 1.25, timeLimit: 210, obstacleCount: 6, obstacleSpeed: 1 },
+        veteran: { oxygenRate: .45, impactDamage: 18, repairSeconds: 1.55, timeLimit: 150, obstacleCount: 9, obstacleSpeed: 1.35 }
       };
       let width = 0;
       let height = 0;
@@ -328,6 +329,8 @@
       let health = 100;
       let oxygen = 100;
       let missionTime = 0;
+      let timeRemaining = difficultySettings.pilot.timeLimit;
+      let obstacles = [];
       const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, repairing: 0, invulnerable: 0 };
       const satellite = { x: 0, y: 0, scale: 1 };
 
@@ -369,6 +372,7 @@
         ];
         repairGoal = trainingMode ? 1 : REPAIR_COUNT;
         repairs = trainingMode ? allRepairs.slice(0, 1) : allRepairs;
+        obstacles = createObstacles();
         targetRepair = null;
         updateRepairTracker(false, null);
         updateHud();
@@ -376,7 +380,10 @@
 
       function updateHud() {
         document.getElementById('scoreValue').textContent = String(score).padStart(6, '0');
-        document.getElementById('timerValue').textContent = trainingMode ? 'NO LIMIT' : `${String(Math.floor(missionTime / 60)).padStart(2, '0')}:${String(Math.floor(missionTime % 60)).padStart(2, '0')}`;
+        const remainingSeconds = Math.max(0, Math.ceil(timeRemaining));
+        document.getElementById('timerValue').textContent = trainingMode ? 'NO LIMIT' : `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+        document.getElementById('timerLabel').textContent = trainingMode ? 'Mission timer' : 'Time remaining';
+        document.getElementById('timerValue').classList.toggle('urgent', !trainingMode && timeRemaining <= 30);
         document.getElementById('levelLabel').textContent = trainingMode ? 'Flight mode' : 'Current level';
         document.getElementById('levelValue').textContent = trainingMode ? 'T1' : '01';
         document.getElementById('partsTotal').textContent = repairGoal;
@@ -391,6 +398,28 @@
         oxygenFill.classList.toggle('low', oxygen <= 25);
         healthFill.parentElement.setAttribute('aria-valuenow', Math.ceil(health));
         oxygenFill.parentElement.setAttribute('aria-valuenow', Math.ceil(oxygen));
+      }
+
+      function createObstacles() {
+        if (trainingMode) return [];
+        const settings = difficultySettings[difficulty];
+        const count = Math.min(settings.obstacleCount, Math.max(2, Math.floor(width / 175)));
+        return Array.from({ length: count }, (_, index) => {
+          let x = width / 2, y = height / 2, attempts = 0;
+          do {
+            x = rand(35, Math.max(36, width - 35));
+            y = rand(78, Math.max(79, height - 38));
+            attempts++;
+          } while (attempts < 32 && (distance(player, { x, y }) < 105 || distance(satellite, { x, y }) < 95));
+          const angle = rand(0, Math.PI * 2);
+          const speed = rand(30, 58) * settings.obstacleSpeed;
+          const pointCount = 8 + Math.floor(Math.random() * 4);
+          return {
+            x, y, radius: rand(13, 25), vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            rotation: rand(0, Math.PI * 2), spin: rand(-.65, .65), phase: index * 1.7,
+            shape: Array.from({ length: pointCount }, () => rand(.78, 1.18))
+          };
+        });
       }
 
       function damagePlayer(amount) {
@@ -461,6 +490,84 @@
         ctx.restore();
         ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.47);
         ctx.strokeStyle = `rgba(106,224,242,${.35 + Math.sin(time * 1.5) * .08})`; ctx.lineWidth = 2; ctx.shadowColor = '#52d9ef'; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
+      }
+
+      function drawObstacles(time) {
+        obstacles.forEach(obstacle => {
+          ctx.beginPath();
+          ctx.moveTo(obstacle.x - obstacle.vx * .22, obstacle.y - obstacle.vy * .22);
+          ctx.lineTo(obstacle.x, obstacle.y);
+          ctx.strokeStyle = 'rgba(177,197,210,.17)'; ctx.lineWidth = obstacle.radius * .55; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.save(); ctx.translate(obstacle.x, obstacle.y); ctx.rotate(obstacle.rotation);
+          const stone = ctx.createRadialGradient(-obstacle.radius * .35, -obstacle.radius * .4, 1, 0, 0, obstacle.radius * 1.25);
+          stone.addColorStop(0, '#657482'); stone.addColorStop(.52, '#354452'); stone.addColorStop(1, '#1a2734');
+          ctx.beginPath();
+          obstacle.shape.forEach((factor, index) => {
+            const angle = index / obstacle.shape.length * Math.PI * 2;
+            const x = Math.cos(angle) * obstacle.radius * factor;
+            const y = Math.sin(angle) * obstacle.radius * factor;
+            if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = stone; ctx.shadowColor = 'rgba(255,133,106,.2)'; ctx.shadowBlur = 9; ctx.fill();
+          ctx.strokeStyle = 'rgba(174,194,205,.47)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.shadowBlur = 0;
+          for (let crater = 0; crater < 3; crater++) {
+            const angle = crater * 2.2 + obstacle.phase;
+            const cx = Math.cos(angle) * obstacle.radius * .38;
+            const cy = Math.sin(angle) * obstacle.radius * .32;
+            ctx.beginPath(); ctx.ellipse(cx, cy, obstacle.radius * .13, obstacle.radius * .09, angle, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(8,17,28,.32)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(197,213,218,.13)'; ctx.lineWidth = .7; ctx.stroke();
+          }
+          ctx.restore();
+          ctx.lineCap = 'butt';
+        });
+      }
+
+      function updateObstacles(dt) {
+        obstacles.forEach(obstacle => {
+          obstacle.x += obstacle.vx * dt;
+          obstacle.y += obstacle.vy * dt;
+          obstacle.rotation += obstacle.spin * dt;
+          if (obstacle.x < obstacle.radius || obstacle.x > width - obstacle.radius) {
+            obstacle.x = clamp(obstacle.x, obstacle.radius, width - obstacle.radius);
+            obstacle.vx *= -1;
+          }
+          if (obstacle.y < obstacle.radius + 55 || obstacle.y > height - obstacle.radius - 25) {
+            obstacle.y = clamp(obstacle.y, obstacle.radius + 55, height - obstacle.radius - 25);
+            obstacle.vy *= -1;
+          }
+
+          const satelliteGap = distance(obstacle, satellite);
+          const satelliteBuffer = obstacle.radius + 92 * satellite.scale;
+          if (satelliteGap < satelliteBuffer) {
+            const nx = (obstacle.x - satellite.x) / (satelliteGap || 1);
+            const ny = (obstacle.y - satellite.y) / (satelliteGap || 1);
+            obstacle.x = satellite.x + nx * satelliteBuffer;
+            obstacle.y = satellite.y + ny * satelliteBuffer;
+            const towardSatellite = obstacle.vx * nx + obstacle.vy * ny;
+            if (towardSatellite < 0) {
+              obstacle.vx -= 2 * towardSatellite * nx;
+              obstacle.vy -= 2 * towardSatellite * ny;
+            }
+          }
+
+          const playerGap = distance(player, obstacle);
+          const collisionGap = obstacle.radius + 14;
+          if (playerGap < collisionGap) {
+            const nx = (player.x - obstacle.x) / (playerGap || 1);
+            const ny = (player.y - obstacle.y) / (playerGap || 1);
+            player.x = obstacle.x + nx * collisionGap;
+            player.y = obstacle.y + ny * collisionGap;
+            player.vx += nx * 90;
+            player.vy += ny * 90;
+            if (player.invulnerable <= 0) {
+              burst(player.x, player.y, '#ff997f', 12);
+              playTone(150, .16, 'triangle');
+              damagePlayer(difficultySettings[difficulty].impactDamage * 1.5);
+            }
+          }
+        });
       }
 
       function drawSatellite(time) {
@@ -576,10 +683,12 @@
         const previousSecond = Math.floor(missionTime);
         missionTime += dt;
         if (!trainingMode) {
+          timeRemaining = Math.max(0, timeRemaining - dt);
           oxygen = Math.max(0, oxygen - dt * difficultySettings[difficulty].oxygenRate);
           if (oxygen === 0) health = Math.max(0, health - dt * 1.4);
         }
         if (Math.floor(missionTime) !== previousSecond || oxygen === 0) updateHud();
+        if (!trainingMode && timeRemaining === 0) { updateHud(); failMission('time'); return; }
         if (health <= 0) { failMission(); return; }
         const up = keys.has('w') || keys.has('arrowup');
         const down = keys.has('s') || keys.has('arrowdown');
@@ -629,6 +738,8 @@
           if (impactSpeed > 220) damagePlayer(difficultySettings[difficulty].impactDamage);
         }
         if (player.invulnerable > 0) player.invulnerable -= dt;
+        if (lost) return;
+        updateObstacles(dt);
         if (lost) return;
 
         modules.forEach(module => {
@@ -730,6 +841,7 @@
         lastTime = time; elapsed = time / 1000;
         update(dt);
         drawBackground(elapsed);
+        drawObstacles(elapsed);
         drawSatellite(elapsed);
         drawRepairNodes(elapsed);
         drawModules(elapsed);
@@ -743,7 +855,7 @@
         resetMissionState();
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
         document.getElementById('missionTitle').textContent = 'Bring satellite online';
-        document.getElementById('missionDescription').textContent = 'Use short thruster bursts to drift between modules, then service each damaged panel.';
+        document.getElementById('missionDescription').textContent = 'Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.';
         launchMission();
       }
 
@@ -768,6 +880,7 @@
       function resetMissionState() {
         won = false; lost = false; started = false; collected = 0; particles = []; keys.clear();
         score = 0; health = 100; oxygen = 100; missionTime = 0;
+        timeRemaining = difficultySettings[difficulty].timeLimit;
         player.invulnerable = 0;
         document.getElementById('partsCount').textContent = '0';
         document.getElementById('stationStatus').textContent = 'CRITICAL';
@@ -816,11 +929,24 @@
         setTimeout(() => document.getElementById('winOverlay').classList.remove('hidden'), 500);
       }
 
-      function failMission() {
+      function failMission(reason = 'damage') {
         if (lost || won) return;
         lost = true;
         keys.clear();
         document.getElementById('stationStatus').textContent = 'OFFLINE';
+        if (reason === 'time') {
+          document.getElementById('failEyebrow').textContent = 'REPAIR WINDOW CLOSED';
+          document.getElementById('failTitle').textContent = 'Time is up, pilot.';
+          document.getElementById('failMessage').textContent = 'The satellite repair deadline passed. Return to the airlock and try a faster route.';
+        } else if (oxygen <= 0) {
+          document.getElementById('failEyebrow').textContent = 'LIFE SUPPORT LOST';
+          document.getElementById('failTitle').textContent = 'Out of oxygen.';
+          document.getElementById('failMessage').textContent = 'Your suit ran out of oxygen before the repairs were complete. Plan your route and move carefully.';
+        } else {
+          document.getElementById('failEyebrow').textContent = 'SUIT INTEGRITY LOST';
+          document.getElementById('failTitle').textContent = 'Mission interrupted.';
+          document.getElementById('failMessage').textContent = 'Too many hard impacts damaged your suit. Avoid the drifting debris and try the repair run again.';
+        }
         prompt.classList.remove('visible');
         setTimeout(() => document.getElementById('failOverlay').classList.remove('hidden'), 350);
       }
@@ -830,7 +956,7 @@
         resetMissionState();
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
         document.getElementById('missionTitle').textContent = 'Bring satellite online';
-        document.getElementById('missionDescription').textContent = 'Use short thruster bursts to drift between modules, then service each damaged panel.';
+        document.getElementById('missionDescription').textContent = 'Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.';
         document.getElementById('startOverlay').classList.remove('hidden');
       }
 
@@ -868,6 +994,10 @@
       document.getElementById('saveSettingsButton').addEventListener('click', () => {
         difficulty = document.getElementById('difficultySelect').value;
         setSoundEnabled(document.getElementById('settingsSound').checked);
+        if (!started) {
+          timeRemaining = difficultySettings[difficulty].timeLimit;
+          resetPositions();
+        }
         closeMenuDialog('settingsOverlay');
       });
       document.getElementById('exitButton').addEventListener('click', openExitDialog);
