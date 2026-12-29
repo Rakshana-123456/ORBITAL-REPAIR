@@ -351,6 +351,62 @@
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+      function rectanglePolygon(x, y, width, height, angle = 0) {
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        return [[-width / 2, -height / 2], [width / 2, -height / 2], [width / 2, height / 2], [-width / 2, height / 2]]
+          .map(([px, py]) => ({ x: x + px * cos - py * sin, y: y + px * sin + py * cos }));
+      }
+
+      function playerCollisionPolygon() {
+        return rectanglePolygon(player.x, player.y + 2, 22, 38, player.angle);
+      }
+
+      function obstacleCollisionPolygon(obstacle) {
+        const cos = Math.cos(obstacle.rotation), sin = Math.sin(obstacle.rotation);
+        return obstacle.shape.map((factor, index) => {
+          const angle = index / obstacle.shape.length * Math.PI * 2;
+          const px = Math.cos(angle) * obstacle.radius * factor;
+          const py = Math.sin(angle) * obstacle.radius * factor;
+          return { x: obstacle.x + px * cos - py * sin, y: obstacle.y + px * sin + py * cos };
+        });
+      }
+
+      function satelliteCollisionPolygons(site) {
+        const s = site.scale;
+        return [
+          rectanglePolygon(site.x, site.y + 2 * s, 42 * s, 48 * s),
+          rectanglePolygon(site.x - 95 * s, site.y - 9 * s, 78 * s, 38 * s),
+          rectanglePolygon(site.x + 60 * s, site.y - 9 * s, 78 * s, 38 * s),
+          rectanglePolygon(site.x - 2 * s, site.y - 55 * s, 22 * s, 13 * s),
+          rectanglePolygon(site.x, site.y + 37 * s, 10 * s, 26 * s)
+        ];
+      }
+
+      function polygonCollision(polygonA, polygonB) {
+        let minOverlap = Infinity;
+        let smallestAxis = null;
+        const polygons = [polygonA, polygonB];
+        for (const polygon of polygons) {
+          for (let i = 0; i < polygon.length; i++) {
+            const start = polygon[i], end = polygon[(i + 1) % polygon.length];
+            const edgeX = end.x - start.x, edgeY = end.y - start.y;
+            const edgeLength = Math.hypot(edgeX, edgeY) || 1;
+            const axis = { x: -edgeY / edgeLength, y: edgeX / edgeLength };
+            const projectionA = polygonA.map(point => point.x * axis.x + point.y * axis.y);
+            const projectionB = polygonB.map(point => point.x * axis.x + point.y * axis.y);
+            const overlap = Math.min(Math.max(...projectionA), Math.max(...projectionB)) - Math.max(Math.min(...projectionA), Math.min(...projectionB));
+            if (overlap <= 0) return null;
+            if (overlap < minOverlap) { minOverlap = overlap; smallestAxis = axis; }
+          }
+        }
+        const centerA = polygonA.reduce((sum, point) => ({ x: sum.x + point.x / polygonA.length, y: sum.y + point.y / polygonA.length }), { x: 0, y: 0 });
+        const centerB = polygonB.reduce((sum, point) => ({ x: sum.x + point.x / polygonB.length, y: sum.y + point.y / polygonB.length }), { x: 0, y: 0 });
+        if ((centerA.x - centerB.x) * smallestAxis.x + (centerA.y - centerB.y) * smallestAxis.y < 0) {
+          smallestAxis.x *= -1; smallestAxis.y *= -1;
+        }
+        return { normalX: smallestAxis.x, normalY: smallestAxis.y, depth: minOverlap };
+      }
+
       function resize() {
         const rect = shell.getBoundingClientRect();
         width = rect.width;
@@ -583,31 +639,31 @@
             obstacle.vy *= -1;
           }
 
-          activeSatelliteFleet().forEach(site => {
-            const satelliteGap = distance(obstacle, site);
-            const satelliteBuffer = obstacle.radius + 92 * site.scale;
-            if (satelliteGap < satelliteBuffer) {
-              const nx = (obstacle.x - site.x) / (satelliteGap || 1);
-              const ny = (obstacle.y - site.y) / (satelliteGap || 1);
-              obstacle.x = site.x + nx * satelliteBuffer;
-              obstacle.y = site.y + ny * satelliteBuffer;
-              const towardSatellite = obstacle.vx * nx + obstacle.vy * ny;
-              if (towardSatellite < 0) {
-                obstacle.vx -= 2 * towardSatellite * nx;
-                obstacle.vy -= 2 * towardSatellite * ny;
+          let asteroidPolygon = obstacleCollisionPolygon(obstacle);
+          for (const site of activeSatelliteFleet()) {
+            for (const satellitePart of satelliteCollisionPolygons(site)) {
+              const collision = polygonCollision(asteroidPolygon, satellitePart);
+              if (!collision) continue;
+              obstacle.x += collision.normalX * (collision.depth + .5);
+              obstacle.y += collision.normalY * (collision.depth + .5);
+              const normalSpeed = obstacle.vx * collision.normalX + obstacle.vy * collision.normalY;
+              if (normalSpeed < 0) {
+                obstacle.vx -= 1.5 * normalSpeed * collision.normalX;
+                obstacle.vy -= 1.5 * normalSpeed * collision.normalY;
               }
+              asteroidPolygon = obstacleCollisionPolygon(obstacle);
             }
-          });
+          }
 
-          const playerGap = distance(player, obstacle);
-          const collisionGap = obstacle.radius + 14;
-          if (playerGap < collisionGap) {
-            const nx = (player.x - obstacle.x) / (playerGap || 1);
-            const ny = (player.y - obstacle.y) / (playerGap || 1);
-            player.x = obstacle.x + nx * collisionGap;
-            player.y = obstacle.y + ny * collisionGap;
-            player.vx += nx * 90;
-            player.vy += ny * 90;
+          const collision = polygonCollision(playerCollisionPolygon(), obstacleCollisionPolygon(obstacle));
+          if (collision) {
+            player.x += collision.normalX * (collision.depth + .5);
+            player.y += collision.normalY * (collision.depth + .5);
+            const normalSpeed = (player.vx - obstacle.vx) * collision.normalX + (player.vy - obstacle.vy) * collision.normalY;
+            if (normalSpeed < 0) {
+              player.vx -= 1.35 * normalSpeed * collision.normalX;
+              player.vy -= 1.35 * normalSpeed * collision.normalY;
+            }
             if (player.invulnerable <= 0) {
               burst(player.x, player.y, '#ff997f', 12);
               playTone(150, .16, 'triangle');
@@ -615,6 +671,26 @@
             }
           }
         });
+      }
+
+      function resolveSatelliteCollisions() {
+        for (const site of activeSatelliteFleet()) {
+          for (const collider of satelliteCollisionPolygons(site)) {
+            const collision = polygonCollision(playerCollisionPolygon(), collider);
+            if (!collision) continue;
+            player.x += collision.normalX * (collision.depth + .5);
+            player.y += collision.normalY * (collision.depth + .5);
+            const normalSpeed = player.vx * collision.normalX + player.vy * collision.normalY;
+            if (normalSpeed < 0) {
+              player.vx -= 1.4 * normalSpeed * collision.normalX;
+              player.vy -= 1.4 * normalSpeed * collision.normalY;
+              if (Math.abs(normalSpeed) > 95 && player.invulnerable <= 0) {
+                burst(player.x, player.y, '#ffad7f', 9);
+                damagePlayer(activeMissionSettings().impactDamage * .75);
+              }
+            }
+          }
+        }
       }
 
       function drawSatellite(satellite, time) {
@@ -819,6 +895,8 @@
           if (impactSpeed > 220) damagePlayer(activeMissionSettings().impactDamage);
         }
         if (player.invulnerable > 0) player.invulnerable -= dt;
+        if (lost) return;
+        resolveSatelliteCollisions();
         if (lost) return;
         updateObstacles(dt);
         if (lost) return;
