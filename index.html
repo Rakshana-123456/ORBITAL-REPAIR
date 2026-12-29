@@ -64,7 +64,7 @@
     .repair-summary-head strong, .repair-progress-head strong { color: var(--cyan); font-weight: 500; }
     .progress-track { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: rgba(144,173,196,.16); }
     .progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #51cdd8, #9affed); box-shadow: 0 0 10px rgba(102,228,235,.5); transition: width .18s ease; }
-    .repair-list { display: grid; gap: 7px; margin-top: 13px; }
+    .repair-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; margin-top: 13px; }
     .repair-item { display: flex; align-items: center; gap: 7px; color: #b6c4d5; font: 9px 'DM Mono', monospace; }
     .repair-item[hidden] { display: none; }
     .repair-dot { width: 7px; height: 7px; border: 1px solid #72869b; border-radius: 50%; }
@@ -179,7 +179,7 @@
         <div><div class="brand-name">ORBITAL REPAIR</div><div class="brand-sub">FIELD OPERATIONS / 07</div></div>
       </div>
       <div class="hud">
-        <div class="hud-card"><div class="hud-label">Repair modules</div><div class="hud-value"><span class="parts-count" id="partsCount">0</span> <span style="color:#71859a">/ <span id="partsTotal">3</span></span></div></div>
+        <div class="hud-card"><div class="hud-label">Energy cells</div><div class="hud-value"><span class="parts-count" id="partsCount">0</span> <span style="color:#71859a">/ <span id="partsTotal">6</span></span></div></div>
         <div class="hud-card"><div class="hud-label">Station status</div><div class="hud-value" id="stationStatus">CRITICAL</div></div>
         <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="scoreValue">000000</div></div>
         <div class="hud-card"><div class="hud-label" id="levelLabel">Current level</div><div class="hud-value"><span id="levelValue">01</span> <span style="color:#71859a">/ 01</span></div></div>
@@ -191,16 +191,19 @@
 
     <aside class="mission">
       <div class="mission-kicker" id="missionKicker">// ACTIVE OBJECTIVE</div>
-      <h1 id="missionTitle">Bring satellite online</h1>
-      <p id="missionDescription">Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.</p>
+      <h1 id="missionTitle">Restore relay network</h1>
+        <p id="missionDescription">Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.</p>
       <div class="repair-summary">
-        <div class="repair-summary-head"><span>SATELLITE REPAIRS</span><strong><span id="repairCount">0</span> / <span id="repairTotal">3</span></strong></div>
-        <div class="progress-track" role="progressbar" aria-label="Satellite repairs complete" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span class="progress-fill" id="repairOverallFill"></span></div>
+        <div class="repair-summary-head"><span>RELAY NETWORK</span><strong><span id="repairCount">0</span> / <span id="repairTotal">6</span></strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Relay network repairs complete" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span class="progress-fill" id="repairOverallFill"></span></div>
       </div>
       <div class="repair-list">
         <div class="repair-item" id="task-0"><span class="repair-dot"></span><span>ARRAY A</span><span class="task-state" id="taskStatus-0">OFFLINE</span></div>
         <div class="repair-item" id="task-1"><span class="repair-dot"></span><span>ARRAY B</span><span class="task-state" id="taskStatus-1">OFFLINE</span></div>
-        <div class="repair-item" id="task-2"><span class="repair-dot"></span><span>BEACON</span><span class="task-state" id="taskStatus-2">OFFLINE</span></div>
+        <div class="repair-item" id="task-2"><span class="repair-dot"></span><span>ARRAY C</span><span class="task-state" id="taskStatus-2">OFFLINE</span></div>
+        <div class="repair-item" id="task-3"><span class="repair-dot"></span><span>ANTENNA</span><span class="task-state" id="taskStatus-3">OFFLINE</span></div>
+        <div class="repair-item" id="task-4"><span class="repair-dot"></span><span>CORE</span><span class="task-state" id="taskStatus-4">OFFLINE</span></div>
+        <div class="repair-item" id="task-5"><span class="repair-dot"></span><span>BEACON</span><span class="task-state" id="taskStatus-5">OFFLINE</span></div>
       </div>
       <div class="repair-progress">
         <div class="repair-progress-head"><span id="repairTargetLabel">NO REPAIR POINT IN RANGE</span><strong id="repairPercent">—</strong></div>
@@ -220,8 +223,8 @@
           <div class="dialog-icon"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4 19 13l9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></div>
           <div class="eyebrow">DEEP SPACE SERVICE / SECTOR 07</div>
           <h2>ORBITAL<br>REPAIR</h2>
-          <p>Your relay satellite is dark. Recover the repair cells, dodge drifting debris, and restore the arrays before the repair window closes.</p>
-          <div class="menu-tags"><span class="menu-tag">ZERO-G FLIGHT</span><span class="menu-tag">DRIFTING DEBRIS</span><span class="menu-tag">TIMED REPAIR</span></div>
+          <p>Your relay network is dark. Recover energy cells, dodge drifting debris, and bring all three satellites back online before the repair window closes.</p>
+          <div class="menu-tags"><span class="menu-tag">3 SATELLITES</span><span class="menu-tag">6 REPAIR TASKS</span><span class="menu-tag">TIMED REPAIR</span></div>
         </div>
         <div class="menu-actions">
           <div class="menu-section-label">MISSION CONTROL / READY</div>
@@ -243,7 +246,7 @@
         <div class="instruction-list">
           <div class="instruction-row"><div class="menu-key">W A S D<br>↑ ↓ ← →</div><div><strong>Thrust and drift</strong><small>Steer through the field and collect glowing repair cells.</small></div></div>
           <div class="instruction-row"><div class="menu-key">E / SPACE</div><div><strong>Repair a point</strong><small>Hold near a damaged array or beacon. One cell is used for each completed repair.</small></div></div>
-          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Oxygen drains, impacts hurt, and the repair window is limited. Avoid the moving asteroids.</small></div></div>
+          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Oxygen drains, energy cells replenish it, impacts hurt, and the repair window is limited. Avoid moving asteroids.</small></div></div>
         </div>
         <div class="dialog-actions"><button class="primary-btn" id="closeInstructionsButton">BACK TO MENU</button></div>
       </div>
@@ -300,12 +303,12 @@
       const shell = document.querySelector('.game-shell');
       const prompt = document.getElementById('prompt');
       const keys = new Set();
-      const REPAIR_COUNT = 3;
+      const REPAIR_COUNT = 6;
       let repairGoal = REPAIR_COUNT;
       const difficultySettings = {
-        cadet: { oxygenRate: .18, impactDamage: 7, repairSeconds: 1.05, timeLimit: 300, obstacleCount: 4, obstacleSpeed: .75 },
-        pilot: { oxygenRate: .3, impactDamage: 12, repairSeconds: 1.25, timeLimit: 210, obstacleCount: 6, obstacleSpeed: 1 },
-        veteran: { oxygenRate: .45, impactDamage: 18, repairSeconds: 1.55, timeLimit: 150, obstacleCount: 9, obstacleSpeed: 1.35 }
+        cadet: { oxygenRate: .36, impactDamage: 7, repairSeconds: 1.05, timeLimit: 300, obstacleCount: 4, obstacleSpeed: .75 },
+        pilot: { oxygenRate: .55, impactDamage: 12, repairSeconds: 1.25, timeLimit: 210, obstacleCount: 6, obstacleSpeed: 1 },
+        veteran: { oxygenRate: .85, impactDamage: 18, repairSeconds: 1.55, timeLimit: 150, obstacleCount: 9, obstacleSpeed: 1.35 }
       };
       let width = 0;
       let height = 0;
@@ -323,6 +326,7 @@
       let particles = [];
       let modules = [];
       let repairs = [];
+      let satelliteFleet = [];
       let collected = 0;
       let targetRepair = null;
       let score = 0;
@@ -332,7 +336,7 @@
       let timeRemaining = difficultySettings.pilot.timeLimit;
       let obstacles = [];
       const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, repairing: 0, invulnerable: 0 };
-      const satellite = { x: 0, y: 0, scale: 1 };
+      const satellite = { id: 'RELAY-01', x: 0, y: 0, scale: 1 };
 
       const rand = (min, max) => min + Math.random() * (max - min);
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -349,11 +353,21 @@
         satellite.x = width * (width < 700 ? 0.69 : 0.68);
         satellite.y = height * (width < 700 ? 0.55 : 0.52);
         satellite.scale = clamp(Math.min(width / 1050, height / 760), 0.68, 1.15);
+        configureSatelliteFleet();
         stars = Array.from({ length: Math.floor(width * height / 3600) }, () => ({ x: Math.random() * width, y: Math.random() * height, r: rand(.4, 1.7), a: rand(.2, .85), phase: rand(0, 6.28), speed: rand(.5, 2) }));
         if (!started) resetPositions();
       }
 
+      function configureSatelliteFleet() {
+        satelliteFleet = [
+          satellite,
+          { id: 'RELAY-02', x: width * .33, y: height * .32, scale: satellite.scale * .74 },
+          { id: 'RELAY-03', x: width * .80, y: height * .72, scale: satellite.scale * .68 }
+        ];
+      }
+
       function resetPositions() {
+        configureSatelliteFleet();
         player.x = trainingMode ? satellite.x - width * .18 : width * .23;
         player.y = trainingMode ? satellite.y + height * .1 : height * .63;
         player.vx = 0;
@@ -361,14 +375,22 @@
         player.angle = 0;
         player.thrusting = false;
         player.repairing = 0;
-        const offsets = trainingMode
+        const cellLocations = trainingMode
           ? [{ x: player.x + 58, y: player.y - 16 }]
-          : [{ x: satellite.x - width * .20, y: satellite.y + height * .21 }, { x: satellite.x + width * .07, y: satellite.y - height * .32 }, { x: satellite.x + width * .27, y: satellite.y + height * .22 }];
-        modules = offsets.map((o, i) => ({ x: clamp(o.x, 40, width - 40), y: clamp(o.y, 100, height - 90), phase: i * 2.4, collected: false }));
+          : [
+            { x: width * .46, y: height * .74 }, { x: width * .94, y: height * .42 },
+            { x: width * .96, y: height * .60 }, { x: width * .39, y: height * .17 },
+            { x: width * .53, y: height * .17 }, { x: width * .78, y: height * .88 }
+          ];
+        modules = cellLocations.map((cell, i) => ({ x: clamp(cell.x, 40, width - 40), y: clamp(cell.y, 100, height - 90), phase: i * 2.4, collected: false }));
+        const [primary, upper, lower] = satelliteFleet;
         const allRepairs = [
-          { x: satellite.x - 47 * satellite.scale, y: satellite.y - 7 * satellite.scale, label: 'ARRAY A', color: '#58d8e6', fixed: false, progress: 0 },
-          { x: satellite.x + 55 * satellite.scale, y: satellite.y - 7 * satellite.scale, label: 'ARRAY B', color: '#b18bff', fixed: false, progress: 0 },
-          { x: satellite.x + 4 * satellite.scale, y: satellite.y + 44 * satellite.scale, label: 'BEACON', color: '#ffc975', fixed: false, progress: 0 }
+          { x: primary.x - 47 * primary.scale, y: primary.y - 7 * primary.scale, label: 'ARRAY A', color: '#58d8e6', scale: primary.scale, fixed: false, progress: 0 },
+          { x: primary.x + 55 * primary.scale, y: primary.y - 7 * primary.scale, label: 'ARRAY B', color: '#b18bff', scale: primary.scale, fixed: false, progress: 0 },
+          { x: upper.x - 34 * upper.scale, y: upper.y - 5 * upper.scale, label: 'ARRAY C', color: '#58d8e6', scale: upper.scale, fixed: false, progress: 0 },
+          { x: upper.x + 34 * upper.scale, y: upper.y + 4 * upper.scale, label: 'ANTENNA', color: '#ffc975', scale: upper.scale, fixed: false, progress: 0 },
+          { x: lower.x - 31 * lower.scale, y: lower.y + 7 * lower.scale, label: 'CORE', color: '#b18bff', scale: lower.scale, fixed: false, progress: 0 },
+          { x: lower.x + 32 * lower.scale, y: lower.y - 5 * lower.scale, label: 'BEACON', color: '#ffc975', scale: lower.scale, fixed: false, progress: 0 }
         ];
         repairGoal = trainingMode ? 1 : REPAIR_COUNT;
         repairs = trainingMode ? allRepairs.slice(0, 1) : allRepairs;
@@ -410,7 +432,7 @@
             x = rand(35, Math.max(36, width - 35));
             y = rand(78, Math.max(79, height - 38));
             attempts++;
-          } while (attempts < 32 && (distance(player, { x, y }) < 105 || distance(satellite, { x, y }) < 95));
+          } while (attempts < 32 && (distance(player, { x, y }) < 105 || satelliteFleet.some(site => distance(site, { x, y }) < 95 * site.scale)));
           const angle = rand(0, Math.PI * 2);
           const speed = rand(30, 58) * settings.obstacleSpeed;
           const pointCount = 8 + Math.floor(Math.random() * 4);
@@ -538,19 +560,21 @@
             obstacle.vy *= -1;
           }
 
-          const satelliteGap = distance(obstacle, satellite);
-          const satelliteBuffer = obstacle.radius + 92 * satellite.scale;
-          if (satelliteGap < satelliteBuffer) {
-            const nx = (obstacle.x - satellite.x) / (satelliteGap || 1);
-            const ny = (obstacle.y - satellite.y) / (satelliteGap || 1);
-            obstacle.x = satellite.x + nx * satelliteBuffer;
-            obstacle.y = satellite.y + ny * satelliteBuffer;
-            const towardSatellite = obstacle.vx * nx + obstacle.vy * ny;
-            if (towardSatellite < 0) {
-              obstacle.vx -= 2 * towardSatellite * nx;
-              obstacle.vy -= 2 * towardSatellite * ny;
+          satelliteFleet.forEach(site => {
+            const satelliteGap = distance(obstacle, site);
+            const satelliteBuffer = obstacle.radius + 92 * site.scale;
+            if (satelliteGap < satelliteBuffer) {
+              const nx = (obstacle.x - site.x) / (satelliteGap || 1);
+              const ny = (obstacle.y - site.y) / (satelliteGap || 1);
+              obstacle.x = site.x + nx * satelliteBuffer;
+              obstacle.y = site.y + ny * satelliteBuffer;
+              const towardSatellite = obstacle.vx * nx + obstacle.vy * ny;
+              if (towardSatellite < 0) {
+                obstacle.vx -= 2 * towardSatellite * nx;
+                obstacle.vy -= 2 * towardSatellite * ny;
+              }
             }
-          }
+          });
 
           const playerGap = distance(player, obstacle);
           const collisionGap = obstacle.radius + 14;
@@ -570,7 +594,7 @@
         });
       }
 
-      function drawSatellite(time) {
+      function drawSatellite(satellite, time) {
         const s = satellite.scale, x = satellite.x, y = satellite.y;
         ctx.save(); ctx.translate(x, y);
         // Antenna and central service bus.
@@ -591,6 +615,8 @@
         // Lower equipment boom.
         ctx.strokeStyle = '#9cabb1'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(0, 25 * s); ctx.lineTo(0, 47 * s); ctx.stroke();
         ctx.fillStyle = '#d4c195'; ctx.beginPath(); ctx.arc(0, 49 * s, 5 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(190,211,222,.62)'; ctx.font = `${7 * s}px DM Mono, monospace`; ctx.textAlign = 'center';
+        ctx.fillText(satellite.id, 0, 64 * s);
         ctx.restore();
       }
 
@@ -610,27 +636,28 @@
 
       function drawRepairNodes(time) {
         repairs.forEach((repair, index) => {
+          const s = repair.scale;
           const pulse = 1 + Math.sin(time * 3 + index) * .08;
           const isTarget = repair === targetRepair;
           ctx.save(); ctx.translate(repair.x, repair.y);
           if (repair.fixed) {
             ctx.globalAlpha = .8;
             ctx.fillStyle = repair.color; ctx.shadowColor = repair.color; ctx.shadowBlur = 15;
-            ctx.beginPath(); ctx.arc(0, 0, 5 * satellite.scale, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+            ctx.beginPath(); ctx.arc(0, 0, 5 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
             ctx.restore(); return;
           }
           ctx.strokeStyle = `rgba(255,132,119,${.5 + Math.sin(time * 4 + index) * .18})`; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(0, 0, 12 * satellite.scale * pulse, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, 12 * s * pulse, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = '#ff8b78'; ctx.shadowColor = '#ff786e'; ctx.shadowBlur = 14;
-          ctx.beginPath(); ctx.arc(0, 0, 4 * satellite.scale, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.arc(0, 0, 4 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
           if (isTarget) {
-            ctx.beginPath(); ctx.arc(0, 0, 21 * satellite.scale, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.arc(0, 0, 21 * s, 0, Math.PI * 2);
             ctx.strokeStyle = 'rgba(102,228,235,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
-            ctx.fillStyle = '#bafaff'; ctx.font = `${8 * satellite.scale}px DM Mono, monospace`; ctx.textAlign = 'center';
-            ctx.fillText(repair.label, 0, -27 * satellite.scale);
+            ctx.fillStyle = '#bafaff'; ctx.font = `${8 * s}px DM Mono, monospace`; ctx.textAlign = 'center';
+            ctx.fillText(repair.label, 0, -27 * s);
           }
           if (repair.progress > 0) {
-            ctx.beginPath(); ctx.arc(0, 0, 18 * satellite.scale, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * repair.progress);
+            ctx.beginPath(); ctx.arc(0, 0, 18 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * repair.progress);
             ctx.strokeStyle = '#66e4eb'; ctx.lineWidth = 2.5; ctx.stroke();
           }
           ctx.restore();
@@ -745,6 +772,7 @@
         modules.forEach(module => {
           if (!module.collected && distance(player, module) < 27) {
             module.collected = true; collected++;
+            oxygen = Math.min(100, oxygen + 12);
             score += 100; updateHud();
             document.getElementById('partsCount').textContent = collected;
             burst(module.x, module.y, '#66e4eb', 22); playTone(680, .12); setTimeout(() => playTone(920, .14), 90);
@@ -768,7 +796,7 @@
         }
         if (canRepair && interactionHeld) {
           const repairSeconds = trainingMode ? .85 : difficultySettings[difficulty].repairSeconds;
-          nearest.progress += dt / repairSeconds;
+          nearest.progress = Math.min(1, nearest.progress + dt / repairSeconds);
           player.repairing = nearest.progress;
           if (nearest.progress >= 1) {
             nearest.fixed = true; collected--; document.getElementById('partsCount').textContent = collected;
@@ -842,7 +870,7 @@
         update(dt);
         drawBackground(elapsed);
         drawObstacles(elapsed);
-        drawSatellite(elapsed);
+        (trainingMode ? satelliteFleet.slice(0, 1) : satelliteFleet).forEach(site => drawSatellite(site, elapsed));
         drawRepairNodes(elapsed);
         drawModules(elapsed);
         drawParticles();
@@ -854,8 +882,8 @@
         trainingMode = false;
         resetMissionState();
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
-        document.getElementById('missionTitle').textContent = 'Bring satellite online';
-        document.getElementById('missionDescription').textContent = 'Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.';
+        document.getElementById('missionTitle').textContent = 'Restore relay network';
+        document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
         launchMission();
       }
 
@@ -924,7 +952,7 @@
         document.getElementById('winTitle').textContent = trainingMode ? 'Training complete!' : 'Nice work, pilot.';
         document.getElementById('winMessage').textContent = trainingMode
           ? 'You collected a repair cell and brought Array A online. Training is complete—take as long as you like to practice again.'
-          : 'The satellite is back online and the relay is transmitting. Mission control can hear you again.';
+          : 'All three satellites are back online and the relay network is transmitting. Mission control can hear you again.';
         prompt.classList.remove('visible');
         setTimeout(() => document.getElementById('winOverlay').classList.remove('hidden'), 500);
       }
@@ -955,8 +983,8 @@
         trainingMode = false;
         resetMissionState();
         document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
-        document.getElementById('missionTitle').textContent = 'Bring satellite online';
-        document.getElementById('missionDescription').textContent = 'Collect repair cells, avoid moving debris, and restore all three satellite points before time runs out.';
+        document.getElementById('missionTitle').textContent = 'Restore relay network';
+        document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
         document.getElementById('startOverlay').classList.remove('hidden');
       }
 
