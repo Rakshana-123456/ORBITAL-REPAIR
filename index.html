@@ -43,6 +43,7 @@
     .hud { display: grid; grid-template-columns: repeat(4, minmax(82px, 1fr)); gap: 7px; width: min(440px, 52vw); }
     .hud-card { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); backdrop-filter: blur(14px); }
     .hud-label { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .vital-state { color: #ff9a79; font: 8px 'DM Mono', monospace; letter-spacing: .08em; }
     .hud-value { margin-top: 4px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .hud-value.urgent { color: #ff9a79; text-shadow: 0 0 12px rgba(255,132,119,.35); }
     .parts-count { color: var(--cyan); }
@@ -187,8 +188,8 @@
         <div class="hud-card"><div class="hud-label">Score</div><div class="hud-value" id="scoreValue">000000</div></div>
         <div class="hud-card"><div class="hud-label" id="levelLabel">Current level</div><div class="hud-value"><span id="levelValue">01</span> <span style="color:#71859a">/ 01</span></div></div>
         <div class="hud-card"><div class="hud-label" id="timerLabel">Time remaining</div><div class="hud-value" id="timerValue">03:30</div></div>
-        <div class="hud-card"><div class="hud-label">Health <span id="healthValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Astronaut health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="healthFill"></span></div></div>
-        <div class="hud-card"><div class="hud-label">Oxygen <span id="oxygenValue">100%</span></div><div class="hud-meter" role="progressbar" aria-label="Suit oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="oxygenFill"></span></div></div>
+        <div class="hud-card"><div class="hud-label">Health <span id="healthValue">100%</span> <span class="vital-state" id="healthState"></span></div><div class="hud-meter" role="progressbar" aria-label="Astronaut health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="healthFill"></span></div></div>
+        <div class="hud-card"><div class="hud-label">Oxygen <span id="oxygenValue">100%</span> <span class="vital-state" id="oxygenState"></span></div><div class="hud-meter" role="progressbar" aria-label="Suit oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="hud-meter-fill" id="oxygenFill"></span></div></div>
       </div>
     </header>
 
@@ -252,7 +253,7 @@
         <div class="instruction-list">
           <div class="instruction-row"><div class="menu-key">W A S D<br>↑ ↓ ← →</div><div><strong>Thrust and drift</strong><small>Steer through the field and collect glowing repair cells.</small></div></div>
           <div class="instruction-row"><div class="menu-key">E / SPACE</div><div><strong>Repair a point</strong><small>Hold near a damaged part. One cell is used per repair; the final reboot unlocks after every other task and takes longer.</small></div></div>
-          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Oxygen drains, energy cells replenish it, impacts hurt, and the repair window is limited. Avoid moving asteroids.</small></div></div>
+          <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Energy cells refill oxygen. At zero oxygen, health drains rapidly; hard impacts also damage your suit. Either can end the mission.</small></div></div>
         </div>
         <div class="dialog-actions"><button class="primary-btn" id="closeInstructionsButton">BACK TO MENU</button></div>
       </div>
@@ -486,6 +487,8 @@
         document.getElementById('repairTotal').textContent = repairGoal;
         document.getElementById('healthValue').textContent = `${Math.ceil(health)}%`;
         document.getElementById('oxygenValue').textContent = `${Math.ceil(oxygen)}%`;
+        document.getElementById('healthState').textContent = health <= 30 ? 'LOW' : '';
+        document.getElementById('oxygenState').textContent = oxygen <= 25 ? 'LOW' : '';
         const healthFill = document.getElementById('healthFill');
         const oxygenFill = document.getElementById('oxygenFill');
         healthFill.style.width = `${health}%`;
@@ -842,7 +845,7 @@
           const settings = activeMissionSettings();
           timeRemaining = Math.max(0, timeRemaining - dt);
           oxygen = Math.max(0, oxygen - dt * settings.oxygenRate);
-          if (oxygen === 0) health = Math.max(0, health - dt * 1.4);
+          if (oxygen === 0) health = Math.max(0, health - dt * 4.8);
         }
         if (Math.floor(missionTime) !== previousSecond || oxygen === 0) updateHud();
         if (!trainingMode && timeRemaining === 0) { updateHud(); failMission('time'); return; }
