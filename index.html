@@ -123,7 +123,7 @@
     <aside class="mission">
       <div class="mission-kicker">// ACTIVE OBJECTIVE</div>
       <h1>Bring satellite online</h1>
-      <p>Collect the drifting repair modules, then service each damaged panel.</p>
+      <p>Use short thruster bursts to drift between modules, then service each damaged panel.</p>
       <div class="repair-list">
         <div class="repair-item" id="task-0"><span class="repair-dot"></span> ARRAY A — OFFLINE</div>
         <div class="repair-item" id="task-1"><span class="repair-dot"></span> ARRAY B — OFFLINE</div>
@@ -133,7 +133,7 @@
 
     <div class="prompt" id="prompt">HOLD <strong>SPACE</strong> TO REPAIR</div>
     <footer class="bottom-bar">
-      <div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> MOVE</span><span><b class="key">SPACE</b> REPAIR NEAR A PANEL</span></div>
+      <div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> THRUST / COAST</span><span><b class="key">SPACE</b> REPAIR NEAR A PANEL</span></div>
       <button class="sound-btn" id="soundButton" aria-label="Toggle sound" title="Toggle sound"><svg id="soundIcon" viewBox="0 0 24 24" fill="none"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </footer>
 
@@ -144,7 +144,7 @@
         <h2>One satellite.<br>One last chance.</h2>
         <p>Your orbital relay has gone dark. Float out, recover three repair modules, and get its arrays back online before communications are lost.</p>
         <button class="primary-btn" id="startButton">BEGIN REPAIR <span aria-hidden="true">↗</span></button>
-        <div class="dialog-hint">WASD / ARROW KEYS TO MOVE · SPACE TO REPAIR</div>
+        <div class="dialog-hint">WASD / ARROWS TO THRUST · RELEASE TO DRIFT · SPACE TO REPAIR</div>
       </div>
     </section>
 
@@ -181,7 +181,7 @@
       let modules = [];
       let repairs = [];
       let collected = 0;
-      const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, repairing: 0, invulnerable: 0 };
+      const player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, repairing: 0, invulnerable: 0 };
       const satellite = { x: 0, y: 0, scale: 1 };
 
       const rand = (min, max) => min + Math.random() * (max - min);
@@ -208,6 +208,7 @@
         player.y = height * .63;
         player.vx = 0;
         player.vy = 0;
+        player.thrusting = false;
         const offsets = [{ x: -width * .20, y: height * .21 }, { x: width * .07, y: -height * .32 }, { x: width * .27, y: height * .22 }];
         modules = offsets.map((o, i) => ({ x: clamp(satellite.x + o.x, 40, width - 40), y: clamp(satellite.y + o.y, 100, height - 90), phase: i * 2.4, collected: false }));
         repairs = [
@@ -354,18 +355,22 @@
       }
 
       function drawPlayer(time) {
-        ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle + Math.PI / 2);
+        const speed = Math.hypot(player.vx, player.vy);
+        const floatBob = Math.sin(time * 2.2) * 1.2 + Math.sin(time * 4.1 + 1) * .45;
+        const limbSway = Math.sin(time * 2.8 + speed * .012) * .09;
+        ctx.save(); ctx.translate(player.x, player.y + floatBob); ctx.rotate(player.angle);
         if (player.invulnerable > 0 && Math.floor(time * 12) % 2 === 0) ctx.globalAlpha = .45;
-        const moving = Math.hypot(player.vx, player.vy) > 18;
-        if (moving) {
-          const flame = 10 + Math.random() * 7;
+        if (player.thrusting) {
+          const flame = 8 + (Math.sin(time * 38) + 1) * 4;
           ctx.fillStyle = 'rgba(96,225,238,.8)'; ctx.shadowColor = '#66e4eb'; ctx.shadowBlur = 12;
-          ctx.beginPath(); ctx.moveTo(-5, 15); ctx.lineTo(0, 15 + flame); ctx.lineTo(5, 15); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.moveTo(-5, 14); ctx.lineTo(0, 14 + flame); ctx.lineTo(5, 14); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
         }
         // Backpack, suit and helmet.
         roundedRect(-10, -5, 20, 21, 6, '#d5dfdc', '#f4ffff');
-        roundedRect(-13, 0, 5, 11, 2, '#8298a1', '#d2e3e3'); roundedRect(8, 0, 5, 11, 2, '#8298a1', '#d2e3e3');
-        ctx.fillStyle = '#75a9b5'; ctx.beginPath(); ctx.ellipse(0, 11, 8, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(-10, 4); ctx.rotate(-limbSway); roundedRect(-3, -1, 5, 12, 2, '#8298a1', '#d2e3e3'); ctx.restore();
+        ctx.save(); ctx.translate(10, 4); ctx.rotate(limbSway); roundedRect(-2, -1, 5, 12, 2, '#8298a1', '#d2e3e3'); ctx.restore();
+        ctx.fillStyle = '#75a9b5'; ctx.beginPath(); ctx.ellipse(-4, 17, 4, 7, -.12 + limbSway, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(4, 17, 4, 7, .12 - limbSway, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#edf5ef'; ctx.beginPath(); ctx.arc(0, -8, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#17364c'; ctx.beginPath(); ctx.ellipse(0, -8, 7, 6.5, -.12, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(164,245,247,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, -8, 9.5, -.25, Math.PI + .25); ctx.stroke();
@@ -385,18 +390,32 @@
         const dx = (right ? 1 : 0) - (left ? 1 : 0);
         const dy = (down ? 1 : 0) - (up ? 1 : 0);
         const magnitude = Math.hypot(dx, dy) || 1;
+        player.thrusting = !!(dx || dy);
         if (dx || dy) {
-          player.vx += dx / magnitude * 440 * dt;
-          player.vy += dy / magnitude * 440 * dt;
-          player.angle = Math.atan2(dy, dx) - Math.PI / 2;
+          // Short, directional bursts accelerate the astronaut; releasing the keys lets inertia carry them.
+          player.vx += dx / magnitude * 290 * dt;
+          player.vy += dy / magnitude * 290 * dt;
+          const targetAngle = Math.atan2(dx, -dy);
+          const angleDelta = Math.atan2(Math.sin(targetAngle - player.angle), Math.cos(targetAngle - player.angle));
+          player.angle += angleDelta * (1 - Math.exp(-8 * dt));
         }
-        const drag = Math.pow(.982, dt * 60);
+        // Very light suit resistance preserves momentum in microgravity.
+        const drag = Math.pow(.9988, dt * 60);
         player.vx *= drag; player.vy *= drag;
-        const maxSpeed = 230;
+        const maxSpeed = 250;
         const speed = Math.hypot(player.vx, player.vy);
         if (speed > maxSpeed) { player.vx = player.vx / speed * maxSpeed; player.vy = player.vy / speed * maxSpeed; }
-        player.x = clamp(player.x + player.vx * dt, 28, width - 28);
-        player.y = clamp(player.y + player.vy * dt, 66, height - 36);
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+        const bounds = { left: 28, right: width - 28, top: 66, bottom: height - 36 };
+        if (player.x < bounds.left || player.x > bounds.right) {
+          player.x = clamp(player.x, bounds.left, bounds.right);
+          player.vx *= -.42;
+        }
+        if (player.y < bounds.top || player.y > bounds.bottom) {
+          player.y = clamp(player.y, bounds.top, bounds.bottom);
+          player.vy *= -.42;
+        }
         if (player.invulnerable > 0) player.invulnerable -= dt;
 
         modules.forEach(module => {
