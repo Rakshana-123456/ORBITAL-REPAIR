@@ -92,6 +92,8 @@
     .sound-btn { pointer-events: auto; width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; color: #b8c9d8; background: var(--panel); cursor: pointer; }
     .sound-btn:hover { border-color: rgba(102,228,235,.45); color: var(--cyan); }
     .sound-btn svg { width: 16px; height: 16px; }
+    .pause-btn { pointer-events: auto; min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; color: #b8c9d8; background: var(--panel); font: 9px 'DM Mono', monospace; letter-spacing: .08em; cursor: pointer; }
+    .pause-btn:hover { border-color: rgba(102,228,235,.45); color: var(--cyan); }
     .overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: rgba(3,8,15,.5); backdrop-filter: blur(5px); transition: opacity .25s ease, visibility .25s ease; }
     .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
     .dialog { width: min(440px, 100%); padding: 35px; border: 1px solid rgba(146,205,224,.22); border-radius: 22px; background: linear-gradient(145deg, rgba(15,34,54,.96), rgba(7,17,30,.97)); box-shadow: 0 30px 100px rgba(0,0,0,.4); text-align: center; }
@@ -221,8 +223,11 @@
 
     <div class="prompt" id="prompt">HOLD <strong>E</strong> OR <strong>SPACE</strong> TO REPAIR</div>
     <footer class="bottom-bar">
-      <div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> THRUST / COAST</span><span><b class="key">E</b> OR <b class="key">SPACE</b> REPAIR</span></div>
-      <button class="sound-btn" id="soundButton" aria-label="Toggle sound" title="Toggle sound"><svg id="soundIcon" viewBox="0 0 24 24" fill="none"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> THRUST / COAST</span><span><b class="key">E</b> OR <b class="key">SPACE</b> REPAIR</span><span><b class="key">P</b> PAUSE</span></div>
+      <div style="display:flex;align-items:center;gap:7px;pointer-events:auto">
+        <button class="pause-btn" id="pauseButton" aria-label="Pause game" title="Pause game (P or Escape)" hidden>Ⅱ PAUSE</button>
+        <button class="sound-btn" id="soundButton" aria-label="Toggle sound" title="Toggle sound"><svg id="soundIcon" viewBox="0 0 24 24" fill="none"><path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
     </footer>
 
     <section class="overlay" id="startOverlay">
@@ -255,6 +260,7 @@
         <div class="instruction-list">
           <div class="instruction-row"><div class="menu-key">W A S D<br>↑ ↓ ← →</div><div><strong>Thrust and drift</strong><small>Steer through the field and collect glowing repair cells.</small></div></div>
           <div class="instruction-row"><div class="menu-key">E / SPACE</div><div><strong>Repair a point</strong><small>Hold near a damaged part. One cell is used per repair; the final reboot unlocks after every other task and takes longer.</small></div></div>
+          <div class="instruction-row"><div class="menu-key">P / ESC</div><div><strong>Pause safely</strong><small>Pause freezes movement, hazards, oxygen, and the mission clock. Restart the current flight or return to the main menu from the pause panel.</small></div></div>
           <div class="instruction-row"><div class="menu-key">HUD</div><div><strong>Watch your suit and timer</strong><small>Energy cells refill oxygen. At zero oxygen, health drains rapidly; hard impacts also damage your suit. Either can end the mission.</small></div></div>
           <div class="instruction-row"><div class="menu-key">PICKUPS</div><div><strong>Grab field supplies</strong><small>Speed boosts, oxygen canisters, impact shields, and score caches are temporary or one-shot bonuses.</small></div></div>
         </div>
@@ -275,6 +281,20 @@
       </div>
     </section>
 
+    <section class="overlay hidden" id="pauseOverlay" aria-label="Game paused">
+      <div class="dialog sub-dialog">
+        <div class="eyebrow">FLIGHT SYSTEMS / STANDBY</div>
+        <h2>Mission paused</h2>
+        <p>Flight, oxygen use, hazards, and the mission clock are on hold.</p>
+        <div class="dialog-actions" style="flex-wrap:wrap">
+          <button class="primary-btn" id="resumeButton">RESUME FLIGHT</button>
+          <button class="menu-option" id="restartMissionButton">RESTART</button>
+          <button class="menu-option" id="mainMenuButton">MAIN MENU</button>
+        </div>
+        <div class="dialog-hint">PRESS P OR ESCAPE TO RESUME</div>
+      </div>
+    </section>
+
     <section class="overlay hidden" id="exitOverlay">
       <div class="dialog sub-dialog">
         <div class="eyebrow">END TRANSMISSION</div>
@@ -291,7 +311,10 @@
         <div class="eyebrow" id="winEyebrow">SIGNAL RESTORED / 100%</div>
         <h2 id="winTitle">Nice work, pilot.</h2>
         <p id="winMessage">The satellite is back online and the relay is transmitting. Mission control can hear you again.</p>
-        <button class="primary-btn" id="restartButton">PLAY AGAIN <span aria-hidden="true">↻</span></button>
+        <div class="dialog-actions">
+          <button class="primary-btn" id="restartButton">PLAY AGAIN <span aria-hidden="true">↻</span></button>
+          <button class="menu-option" id="winMenuButton">MAIN MENU</button>
+        </div>
       </div>
     </section>
 
@@ -301,7 +324,10 @@
         <div class="eyebrow" id="failEyebrow">LIFE SUPPORT LOST</div>
         <h2 id="failTitle">Mission interrupted.</h2>
         <p id="failMessage">Your suit systems are depleted. Return to the airlock and try the repair run again.</p>
-        <button class="primary-btn" id="retryButton">RETRY MISSION <span aria-hidden="true">↻</span></button>
+        <div class="dialog-actions">
+          <button class="primary-btn" id="retryButton">RETRY MISSION <span aria-hidden="true">↻</span></button>
+          <button class="menu-option" id="failMenuButton">MAIN MENU</button>
+        </div>
       </div>
     </section>
   </main>
@@ -327,9 +353,7 @@
       let pixelRatio = 1;
       let lastTime = 0;
       let elapsed = 0;
-      let started = false;
-      let won = false;
-      let lost = false;
+      let gameState = 'menu';
       let trainingMode = false;
       let finalMissionMode = false;
       let soundOn = true;
@@ -436,7 +460,7 @@
         configureSatelliteFleet();
         stars = Array.from({ length: Math.floor(width * height / 3600) }, () => ({ x: Math.random() * width, y: Math.random() * height, r: rand(.4, 1.7), a: rand(.2, .85), phase: rand(0, 6.28), speed: rand(.5, 2), driftX: rand(1, 8), driftY: rand(1, 5) }));
         backgroundDebris = Array.from({ length: Math.floor(width / 28) }, () => ({ orbit: rand(.45, 1), angle: rand(0, Math.PI * 2), size: rand(1.2, 3.8), spin: rand(.012, .06), alpha: rand(.12, .32), facets: 5 + Math.floor(Math.random() * 3) }));
-        if (!started) resetPositions();
+        if (gameState !== 'playing' && gameState !== 'paused') resetPositions();
       }
 
       function configureSatelliteFleet() {
@@ -553,7 +577,7 @@
       }
 
       function damagePlayer(amount) {
-        if (trainingMode || shieldTimer > 0 || player.invulnerable > 0 || won || lost) return;
+        if (trainingMode || shieldTimer > 0 || player.invulnerable > 0 || gameState !== 'playing') return;
         health = Math.max(0, health - amount);
         player.invulnerable = 1.25;
         playTone(125, .24, 'sawtooth');
@@ -638,7 +662,7 @@
       }
 
       function updateThrusterAudio() {
-        if (!soundOn || !player.thrusting || !started || won || lost) {
+        if (!soundOn || !player.thrusting || gameState !== 'playing') {
           if (thrusterAudio) {
             const { oscillator, gain } = thrusterAudio;
             gain.gain.cancelScheduledValues(audioContext.currentTime);
@@ -1083,7 +1107,7 @@
       }
 
       function update(dt) {
-        if (!started || won || lost) return;
+        if (gameState !== 'playing') return;
         const previousSecond = Math.floor(missionTime);
         missionTime += dt;
         speedBoostTimer = Math.max(0, speedBoostTimer - dt);
@@ -1151,11 +1175,11 @@
           if (impactSpeed > 220) damagePlayer(activeMissionSettings().impactDamage);
         }
         if (player.invulnerable > 0) player.invulnerable -= dt;
-        if (lost) return;
+        if (gameState !== 'playing') return;
         resolveSatelliteCollisions();
-        if (lost) return;
+        if (gameState !== 'playing') return;
         updateObstacles(dt);
-        if (lost) return;
+        if (gameState !== 'playing') return;
 
         modules.forEach(module => {
           if (!module.collected && distance(player, module) < 27) {
@@ -1180,7 +1204,7 @@
         const finalLocked = nearest?.requiresAll && repairs.some(repair => repair !== nearest && !repair.fixed);
         const canRepair = nearest && nearestDistance < 43 && collected > 0 && !finalLocked;
         targetRepair = nearRepair ? nearest : null;
-        prompt.classList.toggle('visible', !!nearRepair && started && !won);
+        prompt.classList.toggle('visible', !!nearRepair && gameState === 'playing');
         if (nearRepair) {
           if (nearestDistance >= 43) prompt.innerHTML = `MOVE CLOSER TO <strong>${nearest.label}</strong>`;
           else if (finalLocked) prompt.innerHTML = 'RESTORE ALL RELAY SITES TO UNLOCK';
@@ -1334,17 +1358,66 @@
       }
 
       function launchMission() {
-        started = true;
+        gameState = 'playing';
         document.getElementById('startOverlay').classList.add('hidden');
         document.getElementById('instructionsOverlay').classList.add('hidden');
         document.getElementById('settingsOverlay').classList.add('hidden');
         document.getElementById('exitOverlay').classList.add('hidden');
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').hidden = false;
+        document.getElementById('pauseButton').textContent = 'Ⅱ PAUSE';
+        document.getElementById('pauseButton').setAttribute('aria-label', 'Pause game');
         ensureAudio();
         if (audioContext?.state === 'suspended') audioContext.resume();
       }
 
+      function pauseGame() {
+        if (gameState !== 'playing') return;
+        gameState = 'paused';
+        keys.clear();
+        player.thrusting = false;
+        updateThrusterAudio();
+        document.getElementById('pauseOverlay').classList.remove('hidden');
+        document.getElementById('pauseButton').textContent = '▶ RESUME';
+        document.getElementById('pauseButton').setAttribute('aria-label', 'Resume game');
+        if (audioContext?.state === 'running') audioContext.suspend();
+      }
+
+      function resumeGame() {
+        if (gameState !== 'paused') return;
+        gameState = 'playing';
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').textContent = 'Ⅱ PAUSE';
+        document.getElementById('pauseButton').setAttribute('aria-label', 'Pause game');
+        if (audioContext?.state === 'suspended') audioContext.resume();
+      }
+
+      function restartCurrentMission() {
+        if (trainingMode) startTraining();
+        else if (finalMissionMode) startFinalMission();
+        else startGame();
+      }
+
+      function returnToMainMenu() {
+        trainingMode = false;
+        finalMissionMode = false;
+        resetMissionState();
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('winOverlay').classList.add('hidden');
+        document.getElementById('failOverlay').classList.add('hidden');
+        document.getElementById('instructionsOverlay').classList.add('hidden');
+        document.getElementById('settingsOverlay').classList.add('hidden');
+        document.getElementById('exitOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').hidden = true;
+        document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
+        document.getElementById('missionTitle').textContent = 'Restore relay network';
+        document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
+        document.getElementById('startOverlay').classList.remove('hidden');
+        if (audioContext?.state === 'running') audioContext.suspend();
+      }
+
       function resetMissionState() {
-        won = false; lost = false; started = false; collected = 0; particles = []; shockwaves = []; keys.clear();
+        gameState = 'menu'; collected = 0; particles = []; shockwaves = []; keys.clear();
         score = 0; health = 100; oxygen = 100; missionTime = 0;
         nextOxygenWarning = 25;
         speedBoostTimer = 0; shieldTimer = 0;
@@ -1360,6 +1433,8 @@
         }
         document.getElementById('winOverlay').classList.add('hidden');
         document.getElementById('failOverlay').classList.add('hidden');
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').hidden = true;
         prompt.classList.remove('visible');
         resetPositions();
       }
@@ -1391,7 +1466,9 @@
       }
 
       function finishGame() {
-        won = true;
+        gameState = 'won';
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').hidden = true;
         updateThrusterAudio();
         playCompletionCue();
         score += 500;
@@ -1405,13 +1482,17 @@
             ? 'The shield core is stable, the command satellite is online, and the entire network has been restored.'
             : 'All three satellites are back online and the relay network is transmitting. Mission control can hear you again.';
         prompt.classList.remove('visible');
-        setTimeout(() => document.getElementById('winOverlay').classList.remove('hidden'), 500);
+        setTimeout(() => {
+          if (gameState === 'won') document.getElementById('winOverlay').classList.remove('hidden');
+        }, 500);
       }
 
       function failMission(reason = 'damage') {
-        if (lost || won) return;
-        lost = true;
+        if (gameState === 'lost' || gameState === 'won') return;
+        gameState = 'lost';
         keys.clear();
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('pauseButton').hidden = true;
         updateThrusterAudio();
         if (reason === 'time') [392, 311.13, 233.08].forEach((frequency, index) => window.setTimeout(() => playTone(frequency, .32, 'triangle'), index * 190));
         else [330, 247, 165].forEach((frequency, index) => window.setTimeout(() => playTone(frequency, .3, 'triangle'), index * 180));
@@ -1430,47 +1511,53 @@
           document.getElementById('failMessage').textContent = 'Too many hard impacts damaged your suit. Avoid the drifting debris and try the repair run again.';
         }
         prompt.classList.remove('visible');
-        setTimeout(() => document.getElementById('failOverlay').classList.remove('hidden'), 350);
+        setTimeout(() => {
+          if (gameState === 'lost') document.getElementById('failOverlay').classList.remove('hidden');
+        }, 350);
       }
 
       function restartGame() {
-        trainingMode = false;
-        finalMissionMode = false;
-        resetMissionState();
-        document.getElementById('missionKicker').textContent = '// ACTIVE OBJECTIVE';
-        document.getElementById('missionTitle').textContent = 'Restore relay network';
-        document.getElementById('missionDescription').textContent = 'Collect energy cells, avoid debris, and repair all six service points across the three satellites before time runs out.';
-        document.getElementById('startOverlay').classList.remove('hidden');
+        restartCurrentMission();
       }
 
       window.addEventListener('keydown', event => {
         const key = event.key.toLowerCase();
         if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
+        if (gameState === 'playing' && (key === 'p' || key === 'escape')) { event.preventDefault(); pauseGame(); return; }
+        if (gameState === 'paused') {
+          if (key === 'p' || key === 'escape' || key === 'enter') { event.preventDefault(); resumeGame(); return; }
+          if (key === 'r') { event.preventDefault(); restartCurrentMission(); return; }
+          if (key === 'm') { event.preventDefault(); returnToMainMenu(); return; }
+          return;
+        }
         if (key === 'escape') {
           const openDialog = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay'].find(id => !document.getElementById(id).classList.contains('hidden'));
           if (openDialog) { closeMenuDialog(openDialog); return; }
         }
         keys.add(key);
         const menuDialogOpen = ['instructionsOverlay', 'settingsOverlay', 'exitOverlay'].some(id => !document.getElementById(id).classList.contains('hidden'));
-        if (key === 'enter' && !started && !menuDialogOpen) startGame();
-        if (key === 'r' && won) {
-          if (finalMissionMode) startFinalMission();
-          else if (trainingMode) startTraining();
-          else restartGame();
-        }
-        if (key === 'r' && lost) finalMissionMode ? startFinalMission() : restartGame();
+        if (key === 'enter' && gameState === 'menu' && !menuDialogOpen) startGame();
+        if (key === 'r' && (gameState === 'won' || gameState === 'lost')) restartCurrentMission();
       });
       window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
-      window.addEventListener('blur', () => keys.clear());
+      window.addEventListener('blur', () => {
+        keys.clear();
+        if (gameState === 'playing') pauseGame();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && gameState === 'playing') pauseGame();
+      });
       document.getElementById('startButton').addEventListener('click', startGame);
       document.getElementById('finalMissionButton').addEventListener('click', startFinalMission);
       document.getElementById('trainingButton').addEventListener('click', startTraining);
-      document.getElementById('restartButton').addEventListener('click', () => {
-        if (finalMissionMode) startFinalMission();
-        else if (trainingMode) startTraining();
-        else restartGame();
-      });
-      document.getElementById('retryButton').addEventListener('click', () => finalMissionMode ? startFinalMission() : restartGame());
+      document.getElementById('restartButton').addEventListener('click', restartCurrentMission);
+      document.getElementById('retryButton').addEventListener('click', restartCurrentMission);
+      document.getElementById('winMenuButton').addEventListener('click', returnToMainMenu);
+      document.getElementById('failMenuButton').addEventListener('click', returnToMainMenu);
+      document.getElementById('pauseButton').addEventListener('click', () => gameState === 'paused' ? resumeGame() : pauseGame());
+      document.getElementById('resumeButton').addEventListener('click', resumeGame);
+      document.getElementById('restartMissionButton').addEventListener('click', restartCurrentMission);
+      document.getElementById('mainMenuButton').addEventListener('click', returnToMainMenu);
       document.getElementById('instructionsButton').addEventListener('click', () => {
         document.getElementById('startOverlay').classList.add('hidden');
         document.getElementById('instructionsOverlay').classList.remove('hidden');
@@ -1486,7 +1573,7 @@
       document.getElementById('saveSettingsButton').addEventListener('click', () => {
         difficulty = document.getElementById('difficultySelect').value;
         setSoundEnabled(document.getElementById('settingsSound').checked);
-        if (!started) {
+        if (gameState === 'menu') {
           timeRemaining = activeMissionSettings().timeLimit;
           resetPositions();
         }
