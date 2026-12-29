@@ -336,7 +336,9 @@
       let difficulty = 'pilot';
       let audioContext;
       let stars = [];
+      let backgroundDebris = [];
       let particles = [];
+      let shockwaves = [];
       let modules = [];
       let powerUps = [];
       let repairs = [];
@@ -426,7 +428,8 @@
         satellite.y = height * (width < 700 ? 0.55 : 0.52);
         satellite.scale = clamp(Math.min(width / 1050, height / 760), 0.68, 1.15);
         configureSatelliteFleet();
-        stars = Array.from({ length: Math.floor(width * height / 3600) }, () => ({ x: Math.random() * width, y: Math.random() * height, r: rand(.4, 1.7), a: rand(.2, .85), phase: rand(0, 6.28), speed: rand(.5, 2) }));
+        stars = Array.from({ length: Math.floor(width * height / 3600) }, () => ({ x: Math.random() * width, y: Math.random() * height, r: rand(.4, 1.7), a: rand(.2, .85), phase: rand(0, 6.28), speed: rand(.5, 2), driftX: rand(1, 8), driftY: rand(1, 5) }));
+        backgroundDebris = Array.from({ length: Math.floor(width / 28) }, () => ({ orbit: rand(.45, 1), angle: rand(0, Math.PI * 2), size: rand(1.2, 3.8), spin: rand(.012, .06), alpha: rand(.12, .32), facets: 5 + Math.floor(Math.random() * 3) }));
         if (!started) resetPositions();
       }
 
@@ -578,9 +581,10 @@
       }
 
       function burst(x, y, color, count = 18) {
+        if (count >= 12) shockwaves.push({ x, y, color, radius: 3, maxRadius: 28 + count * .9, life: .42, maxLife: .42 });
         for (let i = 0; i < count; i++) {
           const angle = rand(0, Math.PI * 2), speed = rand(25, 115);
-          particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: rand(.45, 1), maxLife: 1, size: rand(1.2, 3.2), color });
+          particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: rand(.45, 1), maxLife: 1, size: rand(1.2, 3.2), color, streak: Math.random() < .32 });
         }
       }
 
@@ -600,10 +604,77 @@
         stars.forEach(star => {
           const twinkle = .55 + Math.sin(time * star.speed + star.phase) * .35;
           ctx.globalAlpha = star.a * twinkle;
-          ctx.fillStyle = '#d8edff'; ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2); ctx.fill();
+          const x = (star.x + Math.sin(time * .08 + star.phase) * star.driftX + width) % width;
+          const y = (star.y + Math.cos(time * .06 + star.phase) * star.driftY + height) % height;
+          ctx.fillStyle = '#d8edff'; ctx.beginPath(); ctx.arc(x, y, star.r, 0, Math.PI * 2); ctx.fill();
         });
         ctx.globalAlpha = 1;
+        drawAsteroidBelt(time);
+        drawDistantPlanet(time);
+        drawShootingStars(time);
         drawEarth(time);
+      }
+
+      function drawShootingStars(time) {
+        [0, 7.3].forEach((phase, index) => {
+          const cycle = (time + phase) % 17;
+          if (cycle > .55) return;
+          const progress = cycle / .55;
+          const x = width * (.82 - progress * .38);
+          const y = height * (.08 + progress * .25) + index * 26;
+          const tail = ctx.createLinearGradient(x, y, x + width * .09, y - height * .08);
+          tail.addColorStop(0, 'rgba(177,237,255,0)'); tail.addColorStop(1, 'rgba(177,237,255,.62)');
+          ctx.save(); ctx.globalAlpha = Math.sin(progress * Math.PI);
+          ctx.strokeStyle = tail; ctx.lineWidth = index ? 1 : 1.4; ctx.shadowColor = '#a6eaff'; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.moveTo(x + width * .09, y - height * .08); ctx.lineTo(x, y); ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      function drawAsteroidBelt(time) {
+        const cx = width * .59, cy = height * .48;
+        backgroundDebris.forEach((rock, index) => {
+          const angle = rock.angle + time * rock.spin;
+          const x = cx + Math.cos(angle) * width * .37 * rock.orbit;
+          const y = cy + Math.sin(angle) * height * .28 * rock.orbit;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(angle * .7 + index);
+          ctx.globalAlpha = rock.alpha;
+          ctx.fillStyle = index % 4 === 0 ? '#99aab5' : '#71818e';
+          ctx.beginPath();
+          for (let facet = 0; facet < rock.facets; facet++) {
+            const theta = facet / rock.facets * Math.PI * 2;
+            const radius = rock.size * (facet % 2 ? .72 : 1.08);
+            const px = Math.cos(theta) * radius, py = Math.sin(theta) * radius;
+            if (facet === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function drawDistantPlanet(time) {
+        const cx = width * .51 + Math.sin(time * .035) * width * .012;
+        const cy = height * .20 + Math.cos(time * .045) * height * .012;
+        const radius = clamp(Math.min(width, height) * .036, 11, 24);
+        const halo = ctx.createRadialGradient(cx, cy, radius * .55, cx, cy, radius * 2.8);
+        halo.addColorStop(0, 'rgba(119,123,255,.16)'); halo.addColorStop(1, 'rgba(77,100,190,0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, radius * 2.8, 0, Math.PI * 2); ctx.fill();
+        const planet = ctx.createRadialGradient(cx - radius * .35, cy - radius * .4, 1, cx, cy, radius);
+        planet.addColorStop(0, '#b7b5ee'); planet.addColorStop(.4, '#6978b4'); planet.addColorStop(1, '#283757');
+        ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = planet; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(198,199,255,.28)'; ctx.lineWidth = Math.max(1, radius * .12);
+        for (let band = -1; band <= 1; band++) {
+          const shift = Math.sin(time * .22 + band) * radius * .22;
+          ctx.beginPath(); ctx.ellipse(cx + shift, cy + band * radius * .35, radius * .94, radius * .16, .12, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        const moonAngle = time * .24;
+        const moonX = cx + Math.cos(moonAngle) * radius * 1.8;
+        const moonY = cy + Math.sin(moonAngle) * radius * .75;
+        ctx.fillStyle = 'rgba(203,221,238,.8)'; ctx.shadowColor = '#a4d5ef'; ctx.shadowBlur = 7;
+        ctx.beginPath(); ctx.arc(moonX, moonY, Math.max(1.8, radius * .13), 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
       }
 
       function drawEarth(time) {
@@ -616,9 +687,10 @@
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = earth; ctx.fill();
         ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
         ctx.strokeStyle = 'rgba(105,220,238,.18)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(cx + r * .1, cy - r * .02, r * .97, r * .29, -.39, Math.PI, Math.PI * 1.92); ctx.stroke();
+        const surfaceDrift = Math.sin(time * .11) * r * .04;
+        ctx.beginPath(); ctx.ellipse(cx + r * .1 + surfaceDrift, cy - r * .02, r * .97, r * .29, -.39, Math.PI, Math.PI * 1.92); ctx.stroke();
         ctx.strokeStyle = 'rgba(102,208,235,.13)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(cx + r * .04, cy, r * .87, r * .42, -.39, Math.PI, Math.PI * 1.9); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx + r * .04 - surfaceDrift, cy, r * .87, r * .42, -.39, Math.PI, Math.PI * 1.9); ctx.stroke();
         ctx.restore();
         ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.47);
         ctx.strokeStyle = `rgba(106,224,242,${.35 + Math.sin(time * 1.5) * .08})`; ctx.lineWidth = 2; ctx.shadowColor = '#52d9ef'; ctx.shadowBlur = 16; ctx.stroke(); ctx.shadowBlur = 0;
@@ -651,6 +723,10 @@
             ctx.fillStyle = 'rgba(8,17,28,.32)'; ctx.fill();
             ctx.strokeStyle = 'rgba(197,213,218,.13)'; ctx.lineWidth = .7; ctx.stroke();
           }
+          ctx.globalAlpha = .28 + (Math.sin(time * 2.3 + obstacle.phase) + 1) * .16;
+          ctx.fillStyle = '#ffc18e'; ctx.shadowColor = '#ff9a79'; ctx.shadowBlur = 7;
+          ctx.beginPath(); ctx.arc(-obstacle.radius * .3, -obstacle.radius * .43, Math.max(1, obstacle.radius * .07), 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0; ctx.globalAlpha = 1;
           ctx.restore();
           ctx.lineCap = 'butt';
         });
@@ -736,6 +812,13 @@
         const coreDamaged = core && !core.fixed;
         const beaconDamaged = beacon && !beacon.fixed;
         ctx.save(); ctx.translate(x, y);
+        const haloPulse = .08 + (Math.sin(time * 1.8 + satellite.scale) + 1) * .045;
+        ctx.save(); ctx.globalAlpha = haloPulse; ctx.strokeStyle = '#66e4eb'; ctx.lineWidth = 1.1 * s;
+        ctx.shadowColor = '#66e4eb'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.ellipse(0, 0, 142 * s, 78 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        const orbitAngle = time * .38 + satellite.scale;
+        ctx.fillStyle = '#bafaff'; ctx.beginPath(); ctx.arc(Math.cos(orbitAngle) * 142 * s, Math.sin(orbitAngle) * 78 * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
         // Antenna and central service bus.
         ctx.strokeStyle = antennaDamaged ? '#ff8b78' : '#9eb6c4'; ctx.lineWidth = 2 * s;
         ctx.beginPath(); ctx.moveTo(-2 * s, -20 * s); ctx.lineTo(-2 * s, (antennaDamaged ? -34 : -46) * s);
@@ -1029,6 +1112,11 @@
 
         particles = particles.filter(p => p.life > 0);
         particles.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .98; p.vy *= .98; });
+        shockwaves = shockwaves.filter(wave => wave.life > 0);
+        shockwaves.forEach(wave => {
+          wave.life -= dt;
+          wave.radius = wave.maxRadius * (1 - wave.life / wave.maxLife);
+        });
       }
 
       function updateRepairTracker(nearRepair, nearest) {
@@ -1072,9 +1160,21 @@
       }
 
       function drawParticles() {
+        shockwaves.forEach(wave => {
+          ctx.globalAlpha = Math.max(0, wave.life / wave.maxLife);
+          ctx.strokeStyle = wave.color; ctx.lineWidth = 2.5 * (wave.life / wave.maxLife) + .5;
+          ctx.shadowColor = wave.color; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+        });
         particles.forEach(p => {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          if (p.streak) {
+            ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(.8, p.size * .7); ctx.shadowColor = p.color; ctx.shadowBlur = 7;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); ctx.stroke(); ctx.shadowBlur = 0;
+          } else {
+            ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          }
         });
         ctx.globalAlpha = 1;
       }
@@ -1134,7 +1234,7 @@
       }
 
       function resetMissionState() {
-        won = false; lost = false; started = false; collected = 0; particles = []; keys.clear();
+        won = false; lost = false; started = false; collected = 0; particles = []; shockwaves = []; keys.clear();
         score = 0; health = 100; oxygen = 100; missionTime = 0;
         speedBoostTimer = 0; shieldTimer = 0;
         timeRemaining = activeMissionSettings().timeLimit;
